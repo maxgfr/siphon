@@ -4,12 +4,11 @@
  * GitHub Pages serves every project of an account from one origin, so this
  * page's localStorage is shared with dozens of other sites, and anything any
  * of them writes or reads there sits beside our settings. The settings stay in
- * localStorage; the key does not. llm-connect's sealedStore keeps it: AES-GCM
- * under a non-extractable CryptoKey in an IndexedDB database of our own, a
- * fresh IV on every save and the name bound to the record, so a dump of the
- * origin's storage yields opaque bytes and no token.
+ * localStorage; the key does not. llm-connect's sealedStore keeps it encrypted with PQBox under a random key
+ * in IndexedDB. The record name is authenticated; a copy of the full browser
+ * profile or code on the same origin can still access the key.
  *
- * Without IndexedDB or WebCrypto (some private modes) the key lasts for the
+ * Without IndexedDB or WebAssembly (some private modes) the key lasts for the
  * page, and every call says so by returning false rather than throwing.
  */
 import { sealedStore } from './vendor/llm-connect-sealed-store.js';

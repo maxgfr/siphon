@@ -11,7 +11,7 @@
  */
 // v6: v5 kept shared links as the keys of pages (see the fetch handler), and
 // a new name is what sweeps them from a phone that has them.
-const CACHE = 'siphon-v6';
+const CACHE = 'siphon-v7';
 const SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest', './icon.svg',
   './app.js', './api.js', './errors.js', './links.js', './options.js', './config.json', './instances.json',
