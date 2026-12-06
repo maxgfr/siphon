@@ -587,7 +587,7 @@ function serveFull(port) {
 
 const results = [];
 /**
- * Where an access key sits once saved: sealed (AES-GCM, name bound) in
+ * Where an access key sits once saved: sealed (PQBox, name bound) in
  * siphon-sealed, and in clear nowhere — not in localStorage, which every
  * site on maxgfr.github.io shares, nor in the sealed record's bytes.
  */
@@ -603,10 +603,10 @@ function keyAtRest(tab, key) {
         get.onerror = () => resolve(null);
       };
     });
-    const bytes = record?.ciphertext ? new TextDecoder().decode(record.ciphertext) : '';
+    const bytes = record instanceof Uint8Array ? new TextDecoder().decode(record) : '';
     const stored = Object.keys(localStorage).map((name) => localStorage.getItem(name)).join('\n');
     return {
-      sealed: record?.v === 2 && record.iv instanceof Uint8Array && record.ciphertext instanceof ArrayBuffer,
+      sealed: record instanceof Uint8Array && record[0] === 3 && String.fromCharCode(...record.slice(1, 4)) === "PQB",
       clear: bytes.includes(key) || stored.includes(key),
       databases: (await indexedDB.databases()).map((db) => db.name).filter((name) => name.startsWith('siphon')).sort(),
     };
