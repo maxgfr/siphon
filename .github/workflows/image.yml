@@ -104,7 +104,20 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}@${DIGEST}"
           got=$(docker run --rm --entrypoint python "$image" -c "import importlib.metadata as m; print(m.version('yt-dlp'))")
           echo "yt-dlp in the image: $got; newest on PyPI: $LATEST"
-          if [ "$got" != "$LATEST" ]; then
+          # PyPI and installed metadata can spell the same date with different
+          # leading zeroes. Compare the calendar components numerically while
+          # retaining any suffix (dev, rc, post) exactly.
+          if ! python3 - "$got" "$LATEST" <<'PY'
+          import re
+          import sys
+          def normalized(version):
+              match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(.*)", version)
+              if match is None:
+                  return version
+              return (*map(int, match.groups()[:3]), match.group(4))
+          sys.exit(normalized(sys.argv[1]) != normalized(sys.argv[2]))
+          PY
+          then
             echo "::error::the image just pushed carries yt-dlp $got, not the newest ($LATEST)"
             exit 1
           fi
