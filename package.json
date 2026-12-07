@@ -16,7 +16,7 @@
     "vendor:secrets": "node scripts/vendor-secrets.mjs"
   },
   "devDependencies": {
-    "llm-connect": "3.0.5",
+    "llm-connect": "3.0.7",
     "playwright": "1.64.1",
     "youtubei.js": "18.0.0",
     "esbuild": "0.28.2"
