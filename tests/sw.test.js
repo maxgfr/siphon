@@ -83,8 +83,15 @@ test('every file of the app is asked of the server again, so an update is not ha
   // some of its old modules.
   const { fire, asked } = worker();
   await fire('install');
-  await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: 'https://pages.example/siphon/' } });
-  await fire('fetch', { request: { method: 'GET', mode: 'cors', url: 'https://pages.example/siphon/app.js' } });
   assert.ok(asked.length > 20, `${asked.length} requests`);
   assert.deepEqual(asked.filter((request) => request.cache !== 'no-cache'), []);
+  // Each of these is a request of its own: the ones above say nothing of a
+  // worker that installs and then answers no page.
+  asked.length = 0;
+  await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: 'https://pages.example/siphon/' } });
+  await fire('fetch', { request: { method: 'GET', mode: 'cors', url: 'https://pages.example/siphon/app.js' } });
+  assert.deepEqual(asked, [
+    { url: 'https://pages.example/siphon/', cache: 'no-cache' },
+    { url: 'https://pages.example/siphon/app.js', cache: 'no-cache' },
+  ]);
 });
