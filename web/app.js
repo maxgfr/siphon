@@ -480,30 +480,62 @@ let queue = [];
 let pollTimer = null;
 /** The key of every row this tab has had, its own to keep or drop when the list is saved. */
 const held = new Set();
+/**
+ * The key of every row this tab has seen in storage, and whether it was then
+ * this tab's own work — a download on this device, or a link being identified.
+ */
+const known = new Map();
+/** This tab, for as long as it is open. */
+const TAB = Math.random().toString(36).slice(2);
 
 const isActive = (entry) => entry.state === 'running' || entry.state === 'starting';
+/** Not started yet: waiting for room on your server, or for a place on this device. */
+const isWaiting = (entry) => isActive(entry) && (entry.stage === 'waiting' || entry.stage === 'queued');
+/** Active, and made by this very tab rather than followed on a server. */
+const isOwnWork = (entry) => isActive(entry) && (entry.id ? String(entry.id).startsWith('b-') : entry.stage !== 'waiting');
 
-/** The list as it is in storage now, another tab's rows included; nothing when it cannot be read. */
+/** The list as it is in storage now, another tab's rows included; null when there is none to read. */
 function storedQueue() {
   try {
-    return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    const rows = JSON.parse(localStorage.getItem(QUEUE_KEY) || 'null');
+    return Array.isArray(rows) ? rows : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-function saveQueue() {
+/**
+ * Whether another tab removed this row: it was in storage and no longer is.
+ *
+ * Cleared in one tab, a list came back whole at the next save of any other
+ * that still showed it. A row that is this tab's own work is not another's to
+ * remove, and a list that cannot be read says nothing about its rows.
+ */
+function goneElsewhere(entry, stored) {
+  return Boolean(stored) && known.get(entry.key) === false && !isOwnWork(entry) && !stored.some((row) => row?.key === entry.key);
+}
+
+/** @param {object} [claimed]  a waiting row this tab takes for its own with this save */
+function saveQueue(claimed) {
+  const stored = storedQueue();
   try {
     // Only what is needed to redraw a row and re-find the file on the server.
     // The cap is on finished rows; one still running is kept whatever its place.
     // A row waiting for room on your server says so, to be put back in line.
     for (const entry of queue) held.add(entry.key);
+    const mine = queue
+      .filter((entry) => !goneElsewhere(entry, stored))
+      // A waiting row is written by the tab that asks your server about it. A
+      // laptop that slept had its rows taken over, and must not put them back.
+      .map((entry) => (entry.stage === 'waiting' && entry !== claimed && stored?.find((row) => row?.key === entry.key && row.owner !== TAB)) || entry);
+    const rows = mergeRows(mine, stored, held).filter((entry, index) => index < QUEUE_MAX || isActive(entry));
     localStorage.setItem(
       QUEUE_KEY,
-      JSON.stringify(mergeRows(queue, storedQueue(), held).filter((entry, index) => index < QUEUE_MAX || isActive(entry)).map(({ key, id, url, title, preset, playlist, state, stage, error, filename }) => ({
-        key, id, url, title, preset, playlist, state, error, filename, stage: stage === 'waiting' ? stage : undefined,
+      JSON.stringify(rows.map(({ key, id, url, title, preset, playlist, state, stage, error, note, filename, owner, until }) => ({
+        key, id, url, title, preset, playlist, state, error, note, filename, ...(stage === 'waiting' ? { stage, owner, until } : {}),
       }))),
     );
+    for (const entry of rows) known.set(entry.key, queue.includes(entry) && isOwnWork(entry));
   } catch {
     /* storage off — the queue still works for this session */
   }
@@ -779,11 +811,75 @@ async function enqueueOne(url, { preset = settings.preset, playlist = false, tit
 
 /** How long a row waits before asking a busy server again. */
 const BUSY_RETRY_MS = 3000;
+/** How long a tab keeps a waiting row to itself without a word. A tab out of sight wakes once a minute. */
+const LEASE_MS = 90_000;
+/** Time for two tabs that took the same row at once to see which of them has it. */
+const CLAIM_MS = 150;
+
+/** Whether another tab is the one asking your server for this waiting row. */
+function isLeased(row) {
+  const left = row.until - Date.now();
+  return Boolean(row.owner) && row.owner !== TAB && left > 0 && left <= LEASE_MS;
+}
+
+/** This tab is the one asking, for a while: said in storage, where the others look. */
+function claim(entry) {
+  entry.owner = TAB;
+  entry.until = Date.now() + LEASE_MS;
+  saveQueue(entry);
+}
+
+/**
+ * Whether this tab may ask your server for a waiting row.
+ *
+ * A second tab restores the same rows, and both used to ask: with room again,
+ * the server made the same download twice. One tab holds the row, by a lease
+ * it renews at each try; the others look again later, take over what that tab
+ * was given, or the row itself once the lease has run out.
+ */
+async function mayAsk(entry) {
+  const stored = storedQueue();
+  const row = stored?.find((item) => item?.key === entry.key);
+  if (!row) {
+    if (!goneElsewhere(entry, stored)) return true; // nothing is stored: this tab is on its own
+    queue = queue.filter((item) => item !== entry);
+    renderQueue();
+    return false;
+  }
+  if (row.id || row.stage !== 'waiting') {
+    // Settled in the other tab, which hands the file over when it is done.
+    Object.assign(entry, { id: row.id, state: row.state, stage: 'starting', error: row.error, note: row.note, filename: row.filename, handed: true });
+    if (entry.state === 'done') entry.fileUrl = backend.fileUrl(entry.id);
+    if (entry.id && isActive(entry)) startPolling();
+    renderQueue();
+    return false;
+  }
+  const again = () => {
+    setTimeout(() => startEntry(entry), BUSY_RETRY_MS);
+    return false;
+  };
+  if (isLeased(row)) return again();
+  const mine = row.owner === TAB;
+  claim(entry);
+  if (mine) return true;
+  await new Promise((resolve) => setTimeout(resolve, CLAIM_MS));
+  const now = storedQueue()?.find((item) => item?.key === entry.key);
+  return now && now.owner !== TAB ? again() : queue.includes(entry);
+}
+
+/** A tab that is closed or reloaded lets go of its waiting rows, for the next one to take at once. */
+function endLeases() {
+  const mine = queue.filter((entry) => entry.stage === 'waiting' && entry.owner === TAB);
+  if (mine.length === 0) return;
+  for (const entry of mine) entry.until = 0;
+  saveQueue();
+}
 
 /** Start a row's job. A server with no room yet has it wait its turn. */
 async function startEntry(entry) {
   // Cancelled while it waited: nothing to start.
   if (!queue.includes(entry)) return;
+  if (entry.stage === 'waiting' && !(await mayAsk(entry))) return;
   try {
     const started = await backend.start(entry.url, entry.preset, {
       playlist: entry.playlist,
@@ -793,9 +889,12 @@ async function startEntry(entry) {
     });
     // Cancelled while it was being identified: the row is gone, and the job
     // must go with it, or it runs to the end with nothing to show it or stop
-    // it — the whole video, over mobile data, into storage.
+    // it — the whole video, over mobile data, into storage. Cancelled in
+    // another tab, it is gone from storage.
+    if (goneElsewhere(entry, storedQueue())) queue = queue.filter((item) => item !== entry);
     if (!queue.includes(entry)) {
       if (started.kind !== 'direct') backend.cancel?.(started.id);
+      renderQueue();
       return;
     }
     if (started.kind === 'direct') {
@@ -817,9 +916,13 @@ async function startEntry(entry) {
       // Too many downloads in flight on your server: a pasted list longer
       // than it takes at once failed its last rows while the page said they
       // were all queued. They wait, and start as the others finish.
-      entry.stage = 'waiting';
-      setTimeout(() => startEntry(entry), BUSY_RETRY_MS);
-      saveQueue();
+      if (entry.stage === 'waiting' && goneElsewhere(entry, storedQueue())) {
+        queue = queue.filter((item) => item !== entry);
+      } else {
+        entry.stage = 'waiting';
+        setTimeout(() => startEntry(entry), BUSY_RETRY_MS);
+        claim(entry);
+      }
       renderQueue();
       return;
     }
@@ -961,6 +1064,7 @@ async function restoreQueue() {
   queue = mergeRows(live, storedQueue(), held);
   const restored = queue.filter((entry) => !live.includes(entry));
   if (restored.length === 0) return;
+  for (const entry of restored) known.set(entry.key, false);
   renderQueue();
 
   // Rows that were waiting for room on your server, which never saw them:
@@ -1848,6 +1952,7 @@ async function init() {
   });
   // A download on this device lives in this tab.
   window.addEventListener('beforeunload', guardUnload);
+  window.addEventListener('pagehide', endLeases);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     unseen = false;

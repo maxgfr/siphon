@@ -60,3 +60,88 @@ test('a download started while a first visit looks for a server is still there a
     assert.equal(page.rows()[0], entry, 'the row being followed, not a copy of it');
   });
 });
+
+test('a list cleared in one tab does not come back when another saves', async () => {
+  const localStorage = storage({ 'siphon:settings': settings(), 'siphon:queue': [row(2, { id: 's2' }), row(1, { id: 's1' })] });
+  const backend = {
+    start: async () => ({ kind: 'job', id: 's3' }),
+    ...jobs({ s1: { state: 'done' }, s2: { state: 'done' }, s3: { state: 'running', stage: 'downloading' } }),
+  };
+  await tabs([{ localStorage, backend }, { localStorage, backend }], async (one, two) => {
+    one.clear();
+    await two.enqueueOne('https://cdn.example/new.mp4');
+    assert.deepEqual(localStorage.json('siphon:queue').map((item) => item.url), ['https://cdn.example/new.mp4']);
+  });
+});
+
+test('but a download this tab is making stays, whatever another tab clears', async () => {
+  const localStorage = storage({ 'siphon:settings': settings(), 'siphon:queue': [] });
+  const table = { 'b-1-a': { state: 'running', stage: 'downloading', progress: 0.5 } };
+  await tabs([{ localStorage, backend: { start: async () => ({ kind: 'job', id: 'b-1-a' }), ...jobs(table) } }], async (page) => {
+    await page.enqueueOne('https://cdn.example/a.mp4');
+    localStorage.setItem('siphon:queue', '[]');
+    table['b-1-a'] = { state: 'done', stage: 'ready', filename: 'a.mp4' };
+    await until('the row is saved as done', () => localStorage.json('siphon:queue')[0]?.state === 'done');
+  });
+});
+
+/** Your server, taking no job until `room` is set. */
+function busyServer() {
+  const server = { room: false, made: [] };
+  server.backend = {
+    full: true,
+    start: async (url) => {
+      if (!server.room) throw Object.assign(new Error('Too many downloads at once.'), { busy: true });
+      server.made.push(url);
+      return { kind: 'job', id: `s${server.made.length}` };
+    },
+    poll: async () => ({ state: 'running', stage: 'downloading' }),
+  };
+  return server;
+}
+
+test('a row waiting for room on your server is asked for by one tab, not by each', async () => {
+  const localStorage = storage({ 'siphon:settings': settings({ helper: SERVER }), 'siphon:queue': [] });
+  const server = busyServer();
+  const pages = [];
+  try {
+    pages.push(await openPage({ localStorage, backend: server.backend }));
+    await pages[0].enqueueOne('https://video.example/1');
+    pages.push(await openPage({ localStorage, backend: server.backend }));
+    await idle();
+    server.room = true;
+    await until('both tabs follow the job', () => pages.every((page) => page.rows()[0]?.id === 's1' && page.rows()[0].state === 'running'));
+    await idle();
+    assert.deepEqual(server.made, ['https://video.example/1']);
+  } finally {
+    for (const page of pages) page.leave();
+  }
+});
+
+test('and two tabs brought back together still ask once', async () => {
+  const localStorage = storage({
+    'siphon:settings': settings({ helper: SERVER }),
+    'siphon:queue': [row(1, { state: 'starting', stage: 'waiting', filename: undefined })],
+  });
+  const server = busyServer();
+  server.room = true;
+  const pages = await Promise.all([1, 2].map(() => openPage({ localStorage, backend: server.backend })));
+  try {
+    await until('both tabs follow the job', () => pages.every((page) => page.rows()[0]?.id === 's1'));
+    assert.equal(server.made.length, 1);
+  } finally {
+    for (const page of pages) page.leave();
+  }
+});
+
+test('a waiting row goes to the next tab at once when its own is closed', async () => {
+  const localStorage = storage({ 'siphon:settings': settings({ helper: SERVER }), 'siphon:queue': [] });
+  const server = busyServer();
+  const first = await openPage({ localStorage, backend: server.backend });
+  await first.enqueueOne('https://video.example/1');
+  first.leave();
+  server.room = true;
+  await tabs([{ localStorage, backend: server.backend }], async (page) => {
+    await until('the job is made', () => page.rows()[0]?.id === 's1');
+  });
+});
