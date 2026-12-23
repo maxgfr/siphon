@@ -184,13 +184,21 @@ export function titleFromUrl(url) {
   }
 }
 
-/** Strip the characters a file system will not take, and keep it a sane length. */
+/**
+ * Strip the characters a file system will not take, and keep it a sane length.
+ *
+ * And the ones that turn the direction of the text around: a title is
+ * someone else's, and with one of those in it the name on screen is not the
+ * name of the file. Cut by character, not by code unit, or a title cut in
+ * the middle of an emoji ends in half of one.
+ */
 export function safeFilename(name, extension) {
-  const base = String(name || 'download')
-    .replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ')
+  const clean = String(name || 'download')
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, '')
+    .replace(/[\\/:*?"<>|\x00-\x1f\x7f]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120) || 'download';
+    .trim();
+  const base = Array.from(clean).slice(0, 120).join('').trim() || 'download';
   return extension ? `${base}.${extension}` : base;
 }
 

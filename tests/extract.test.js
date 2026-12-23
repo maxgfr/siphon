@@ -329,6 +329,14 @@ test('a filename loses the characters a file system will not take', () => {
   assert.equal(safeFilename('', 'mp3'), 'download.mp3');
 });
 
+test('a title cannot turn its file name around, nor end in half an emoji', () => {
+  // U+202E shows what follows it backwards: "clip_4pm.exe.mp4" on disk, something else on screen.
+  assert.equal(safeFilename('clip \u202e4pm.exe\u202c', 'mp4'), 'clip 4pm.exe.mp4');
+  const long = safeFilename(`${'a'.repeat(119)}\u{1F600}\u{1F600}`, 'mp4');
+  assert.equal(long, `${'a'.repeat(119)}\u{1F600}.mp4`);
+  assert.equal(safeFilename('\u0634\u0631\u064a\u0637', 'mp4'), '\u0634\u0631\u064a\u0637.mp4', 'right-to-left letters are letters');
+});
+
 test('a title falls back to the last path segment', () => {
   assert.equal(titleFromUrl('https://cdn.example/videos/my_holiday.mp4'), 'my holiday');
   assert.equal(titleFromUrl('https://cdn.example/'), 'cdn.example');
