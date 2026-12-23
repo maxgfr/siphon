@@ -706,7 +706,8 @@ async function readText(response, url) {
  * Shift_JIS named its file with replacement marks where the letters were.
  */
 export function decodeDocument(bytes, contentType = '') {
-  const mark = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : '';
+  const starts = (...mark) => mark.every((byte, index) => bytes[index] === byte);
+  const mark = starts(0xef, 0xbb, 0xbf) ? 'utf-8' : starts(0xff, 0xfe) ? 'utf-16le' : starts(0xfe, 0xff) ? 'utf-16be' : '';
   const header = /charset\s*=\s*["']?([\w:.-]+)/i.exec(contentType || '')?.[1];
   let label = mark || header || '';
   if (!label) {

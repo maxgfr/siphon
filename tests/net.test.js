@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { Fetcher, relayEscape, relayTarget, isRelayTemplate } from '../web/net.js';
+import { Fetcher, decodeDocument, relayEscape, relayTarget, isRelayTemplate } from '../web/net.js';
 
 const bytes = (from, to) => new Uint8Array(Array.from({ length: to - from }, (_, i) => (from + i) % 251));
 const WHOLE = bytes(0, 300);
@@ -335,6 +335,11 @@ test('a page is read in the encoding it says it is in, not always as UTF-8', asy
   assert.match(await read(latin1('<meta charset="windows-1252"><title>Caf\u00e9</title>'), { 'Content-Type': 'text/html' }), /Caf\u00e9/);
   assert.match(await read(Uint8Array.from([0xff, 0xfe, 0x48, 0, 0x69, 0])), /^Hi$/, 'a byte-order mark');
   assert.match(await read('<meta charset="no-such-thing"><title>Caf\u00e9</title>', { 'Content-Type': 'text/html' }), /Caf\u00e9/, 'an unknown one falls back to UTF-8');
+});
+
+test('a UTF-8 mark is believed over the encoding the host states', () => {
+  const page = Uint8Array.from([0xef, 0xbb, 0xbf, ...new TextEncoder().encode('Café')]);
+  assert.equal(decodeDocument(page, 'text/html; charset=windows-1252'), 'Café');
 });
 
 test('a document that never ends is not read to the end', async () => {
