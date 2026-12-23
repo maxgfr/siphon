@@ -79,3 +79,37 @@ test('and when it finishes, the file is the second attempt alone', async () => {
   assert.equal(file.type, 'video/mp4');
   assert.deepEqual([...new Uint8Array(await file.arrayBuffer())], Array(10).fill(2));
 });
+
+test('a full disk is said to be one, and is not worth asking the host again for', async () => {
+  // Left as the browser's own error it reached the code that resumes cut
+  // connections: four more requests, then a row blaming the network.
+  const sink = await store.writer('too-big');
+  const write = Writable.prototype.write;
+  Writable.prototype.write = async () => {
+    throw new DOMException('The operation failed because it would cause the application to exceed its storage quota.', 'QuotaExceededError');
+  };
+  try {
+    await assert.rejects(sink.write(new Uint8Array(10)), (error) => {
+      assert.match(error.message, /not enough room on this device/);
+      assert.equal(error.retryable, false);
+      return true;
+    });
+  } finally {
+    Writable.prototype.write = write;
+  }
+});
+
+test('nor one that fills up as the file is committed, which leaves nothing behind', async () => {
+  const sink = await store.writer('too-big-at-the-end');
+  await sink.write(new Uint8Array(10));
+  const close = Writable.prototype.close;
+  Writable.prototype.close = async () => {
+    throw new DOMException('Quota exceeded.', 'QuotaExceededError');
+  };
+  try {
+    await assert.rejects(sink.done('video/mp4'), /not enough room on this device/);
+  } finally {
+    Writable.prototype.close = close;
+  }
+  assert.equal(files.has('too-big-at-the-end'), false);
+});

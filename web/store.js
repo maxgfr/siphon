@@ -12,6 +12,7 @@
  * Safari, so every call degrades to an in-memory blob rather than failing.
  * That loses the survive-a-reload property and nothing else.
  */
+import { BackendError } from './errors.js';
 
 /**
  * Named after the app: the origin private file system belongs to the origin,
@@ -24,6 +25,22 @@ const LEGACY_FOLDER = 'downloads';
 /** A job id, as inbrowser.js makes it: `b-${time in base 36}-${random}`. */
 const OUR_FILE = /^b-[a-z0-9]+-[a-z0-9]+$/;
 const memory = new Map();
+
+/**
+ * A write this device refused, said as what it is. Left as the browser's own
+ * error, a full disk half-way through a video was taken for a cut connection:
+ * the download was asked for again, four times, and the row then blamed the
+ * network and told the person to wait for a steadier one.
+ */
+function notKept(error) {
+  const full = error?.name === 'QuotaExceededError';
+  return new BackendError(full ? 'There is not enough room on this device to keep that file.' : 'This device would not store that file.', {
+    hint: full
+      ? 'Clear the finished downloads here, free some space, or pick a lower quality, then try again.'
+      : `The browser said: ${error?.message || error}.`,
+    retryable: false,
+  });
+}
 let directoryPromise = null;
 
 async function directory() {
@@ -129,7 +146,9 @@ export async function writer(key) {
       return {
         onDisk: true,
         async write(chunk) {
-          await writable.write(chunk);
+          await writable.write(chunk).catch((error) => {
+            throw notKept(error);
+          });
         },
         async reset() {
           // Aborted, not closed: close commits the bytes to the file, and a
@@ -139,7 +158,11 @@ export async function writer(key) {
           writable = await handle.createWritable();
         },
         async done(mime = '') {
-          await writable.close();
+          // The last bytes are committed here, and can be refused here too.
+          await writable.close().catch(async (error) => {
+            await folder.removeEntry(safeKey(key)).catch(() => {});
+            throw notKept(error);
+          });
           const file = await handle.getFile();
           // `slice` with a type is a view, not a copy: the bytes stay on disk
           // and the tab gets something it can name and hand over.
