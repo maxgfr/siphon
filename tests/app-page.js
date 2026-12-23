@@ -51,6 +51,8 @@ function element() {
     value: '',
     textContent: '',
     innerHTML: '',
+    options: [],
+    selectedOptions: [],
     classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
     get children() {
       return node.childNodes;
@@ -94,9 +96,10 @@ function element() {
  * @param {object} options.localStorage
  * @param {object} [options.backend]  what stands for the device or the server
  * @param {Function} [options.detectEndpoint]  what a first visit finds at this address
+ * @param {object} [options.secrets]  what secret.js keeps, shared by the tabs given it
  * @param {number} [options.speed]  how many times faster than the clock its timers run
  */
-export async function openPage({ localStorage, backend = {}, detectEndpoint = async () => ({ kind: 'none', label: 'this device only' }), speed = 100 }) {
+export async function openPage({ localStorage, backend = {}, detectEndpoint = async () => ({ kind: 'none', label: 'this device only' }), secrets = { key: '' }, speed = 100 }) {
   const elements = new Map();
   const events = element();
   const document = {
@@ -134,6 +137,11 @@ export async function openPage({ localStorage, backend = {}, detectEndpoint = as
     },
     stubs: {
       detectEndpoint,
+      readSecret: async () => secrets.key,
+      writeSecret: async (key) => {
+        secrets.key = key;
+        return true;
+      },
       makeBackend: () => ({
         health: async () => ({ ok: true, label: 'stub' }),
         fileUrl: (id) => `https://files.example/${id}`,
@@ -156,6 +164,14 @@ export async function openPage({ localStorage, backend = {}, detectEndpoint = as
     ...page,
     document,
     clear: () => document.getElementById('queueClear').dispatchEvent({ type: 'click' }),
+    /** Change these fields of the settings sheet, and save it. */
+    saveSheet(fields) {
+      document.getElementById('openSettings').dispatchEvent({ type: 'click' });
+      for (const [id, value] of Object.entries(fields)) document.getElementById(id).value = value;
+      document.getElementById('saveSettings').dispatchEvent({ type: 'click' });
+    },
+    /** Another tab wrote this in the storage. */
+    hear: (key) => events.dispatchEvent({ type: 'storage', key, newValue: localStorage.getItem(key) }),
     /** The tab is closed or reloaded. */
     leave() {
       events.dispatchEvent({ type: 'pagehide' });

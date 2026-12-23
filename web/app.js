@@ -248,18 +248,52 @@ let keptKey = '';
  * @returns {Promise<boolean>}
  */
 function saveSettings() {
-  const { key, ...rest } = settings;
-  let stored = true;
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...rest, keyed: Boolean(key) }));
-  } catch {
-    stored = false;
-  }
+  const { key } = settings;
+  const stored = storeSettings();
   if (key === keptKey) return Promise.resolve(stored);
   return writeSecret(key).then((kept) => {
     if (kept) keptKey = key;
-    return stored && kept;
+    // Again, now that the key can be read back: another tab hears of it by this.
+    return storeSettings() && kept;
   });
+}
+
+function storeSettings() {
+  const { key, ...rest } = settings;
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...rest, keyed: Boolean(key) && key === keptKey }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Take the settings another tab saved.
+ *
+ * Save writes all of them. From a tab opened before a helper was set in the
+ * other, it put the old ones back over it, access key and all, for a change
+ * of one option.
+ */
+async function followSettings() {
+  const secret = await readSecret();
+  // Read after the key: this tab may have changed something in the meantime.
+  const { settings: stored, firstVisit, keyed } = loadSettings();
+  if (firstVisit) return;
+  const helperOf = ({ endpoint, key, helper }) => JSON.stringify([endpoint, key, helper]);
+  const before = helperOf(settings);
+  keptKey = keyed ? secret : '';
+  settings = { ...stored, key: stored.key || keptKey };
+  renderQualities();
+  for (const input of document.querySelectorAll('input[name="subs"]')) input.checked = input.value === settings.subs;
+  $('subLangs').value = settings.subLangs;
+  if (helperOf(settings) !== before) {
+    applyBackend();
+    refreshBackendLabel();
+    fillTour();
+    scheduleProbe();
+  }
+  syncSubFields();
 }
 
 /**
@@ -1978,6 +2012,9 @@ async function init() {
   // A download on this device lives in this tab.
   window.addEventListener('beforeunload', guardUnload);
   window.addEventListener('pagehide', endLeases);
+  window.addEventListener('storage', (event) => {
+    if (event.key === SETTINGS_KEY && event.newValue) followSettings();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     unseen.done = 0;

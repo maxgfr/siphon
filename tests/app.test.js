@@ -45,6 +45,25 @@ test('a preference that does not fit leaves the settings another tab saved as th
   });
 });
 
+test('a change in the settings of one tab keeps the server another tab set', async () => {
+  const localStorage = storage({ 'siphon:settings': settings() });
+  const secrets = { key: '' };
+  const detectEndpoint = async (address) => (address ? SERVER : HERE);
+  await tabs([{ localStorage, secrets, detectEndpoint }, { localStorage, secrets, detectEndpoint }], async (one, two) => {
+    one.saveSheet({ endpoint: 'https://own.example', endpointKey: 'a-key' });
+    await until('the server is saved with its key', () => localStorage.json('siphon:settings').keyed);
+    two.hear('siphon:settings');
+    await idle();
+    two.saveSheet({ optRate: '5M' });
+    await until('the option is saved', () => localStorage.json('siphon:settings').ytdlp?.rateLimit === '5M');
+    const kept = localStorage.json('siphon:settings');
+    assert.equal(kept.endpoint, 'https://own.example');
+    assert.equal(kept.helper.kind, 'siphon');
+    assert.equal(kept.keyed, true);
+    assert.equal(secrets.key, 'a-key');
+  });
+});
+
 test('a download started while a first visit looks for a server is still there after', async () => {
   let found;
   const looking = new Promise((resolve) => {
