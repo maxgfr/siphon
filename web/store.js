@@ -22,8 +22,8 @@ import { BackendError } from './errors.js';
  */
 const FOLDER = 'siphon-downloads';
 const LEGACY_FOLDER = 'downloads';
-/** A job id, as inbrowser.js makes it: `b-${time in base 36}-${random}`. */
-const OUR_FILE = /^b-[a-z0-9]+-[a-z0-9]+$/;
+/** Where app.js keeps its list of downloads. */
+const QUEUE_KEY = 'siphon:queue';
 const memory = new Map();
 
 /**
@@ -61,12 +61,16 @@ async function directory() {
 /**
  * Bring finished downloads kept by an earlier version into our folder.
  *
- * Only the files whose names are queue keys move; anything else in the old
- * folder may be another site's, and the folder itself is left where it is.
+ * Only the files a saved row names move: that is the one proof they are ours.
+ * A name that merely looks like one of our ids — `b-roll-2025` does — may be
+ * another site's, and moving it took it from them and gave it to the sweep.
+ * Anything doubtful stays where it is, and so does the folder itself.
  * Best-effort and idempotent: a file that cannot be moved stays behind, and a
  * moved one is no longer there to be moved again.
  */
 async function adoptLegacy(root, folder) {
+  const ours = savedIds();
+  if (ours.size === 0) return;
   let legacy;
   try {
     legacy = await root.getDirectoryHandle(LEGACY_FOLDER);
@@ -76,7 +80,7 @@ async function adoptLegacy(root, folder) {
   if (!legacy.entries) return;
   try {
     for await (const [name, handle] of legacy.entries()) {
-      if (handle.kind !== 'file' || !OUR_FILE.test(name)) continue;
+      if (handle.kind !== 'file' || !ours.has(name)) continue;
       try {
         const file = await handle.getFile();
         const target = await folder.getFileHandle(name, { create: true });
@@ -90,6 +94,16 @@ async function adoptLegacy(root, folder) {
     }
   } catch {
     /* iterating is best-effort */
+  }
+}
+
+/** The ids of the device downloads in the saved list; none when it cannot be read. */
+function savedIds() {
+  try {
+    const rows = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    return new Set(rows.map((row) => String(row?.id || '')).filter((id) => id.startsWith('b-')));
+  } catch {
+    return new Set();
   }
 }
 

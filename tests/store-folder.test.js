@@ -5,7 +5,7 @@
  * and the origin private file system belongs to the origin. A folder named
  * "downloads" was anybody's: the sweep would have deleted their files. Ours is
  * named after the app, and what an earlier version left in the old one is
- * brought over — only what is recognisably ours.
+ * brought over — only what a saved row names, which is what makes it ours.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -47,7 +47,11 @@ function folder(initial = {}) {
   };
 }
 
-const dirs = new Map([['downloads', folder({ 'b-lq2x3c4-ab12cd': 'ours', 'holiday.jpg': 'theirs' })]]);
+const dirs = new Map([['downloads', folder({ 'b-lq2x3c4-ab12cd': 'ours', 'b-roll-2025': 'theirs', 'holiday.jpg': 'theirs' })]]);
+Object.defineProperty(globalThis, 'localStorage', {
+  value: { getItem: (key) => (key === 'siphon:queue' ? JSON.stringify([null, { key: '1-a-0', id: 'b-lq2x3c4-ab12cd', state: 'done' }]) : null) },
+  configurable: true,
+});
 const root = {
   async getDirectoryHandle(name, { create = false } = {}) {
     if (!dirs.has(name)) {
@@ -75,6 +79,12 @@ test("and what another site keeps in a folder of the same name is left alone, sw
   await store.sweep(-1);
   assert.equal(dirs.get('downloads').files.get('holiday.jpg').toString(), 'theirs');
   assert.ok(dirs.has('downloads'));
+});
+
+test('a file named like one of ours, that no saved row names, stays where it is', async () => {
+  await store.sweep(-1);
+  assert.equal(dirs.get('downloads').files.get('b-roll-2025')?.toString(), 'theirs');
+  assert.ok(!dirs.get('siphon-downloads').files.has('b-roll-2025'));
 });
 
 test('new files go to the folder named after the app', async () => {
