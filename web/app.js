@@ -268,18 +268,22 @@ function saveSettings() {
  * The page may be open twice. Written whole, the settings of a tab opened
  * before a helper was set in the other put the old ones back over it, access
  * key and all, for a tap on a quality. So only what was tapped is written,
- * over whatever is stored now.
+ * over whatever is stored now. And if that will not fit, nothing is: this
+ * tab's own settings may be shorter, and fit where the others were.
  */
 function savePreference(change) {
   settings = { ...settings, ...change };
+  let stored = null;
   try {
-    const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
-    if (stored && typeof stored === 'object' && 'helper' in stored) {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, ...change }));
-      return;
-    }
+    stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
   } catch { /* unreadable, or storage off: written whole below, if it can be */ }
-  saveSettings();
+  if (!stored || typeof stored !== 'object' || !('helper' in stored)) {
+    saveSettings();
+    return;
+  }
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, ...change }));
+  } catch { /* storage full: the change lasts until a reload, and what is saved stays */ }
 }
 
 const NOT_KEPT =
