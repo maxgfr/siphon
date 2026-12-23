@@ -262,6 +262,26 @@ function saveSettings() {
   });
 }
 
+/**
+ * Remember one preference — the quality, the subtitles — and nothing else.
+ *
+ * The page may be open twice. Written whole, the settings of a tab opened
+ * before a helper was set in the other put the old ones back over it, access
+ * key and all, for a tap on a quality. So only what was tapped is written,
+ * over whatever is stored now.
+ */
+function savePreference(change) {
+  settings = { ...settings, ...change };
+  try {
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    if (stored && typeof stored === 'object' && 'helper' in stored) {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, ...change }));
+      return;
+    }
+  } catch { /* unreadable, or storage off: written whole below, if it can be */ }
+  saveSettings();
+}
+
 const NOT_KEPT =
   '<div class="notice error" role="alert"><p><strong>Not remembered.</strong> ' +
   'This browser would not store these settings — storage for this site is full or turned off. ' +
@@ -338,8 +358,7 @@ function renderQualities() {
       `<input type="radio" name="quality" value="${preset.id}" ${preset.id === settings.preset ? 'checked' : ''} />` +
       `<span><b>${escapeHtml(preset.label)}</b><small>${escapeHtml(preset.note)}</small></span>`;
     label.querySelector('input').addEventListener('change', (event) => {
-      settings.preset = event.target.value;
-      saveSettings();
+      savePreference({ preset: event.target.value });
     });
     host.appendChild(label);
   }
@@ -455,6 +474,8 @@ const QUEUE_MAX = 20;
 /** Newest first. Holds running and finished downloads alike — same row, same place. */
 let queue = [];
 let pollTimer = null;
+/** The key of every row this tab has had, its own to keep or drop when the list is saved. */
+const held = new Set();
 
 const isActive = (entry) => entry.state === 'running' || entry.state === 'starting';
 
@@ -472,9 +493,10 @@ function saveQueue() {
     // Only what is needed to redraw a row and re-find the file on the server.
     // The cap is on finished rows; one still running is kept whatever its place.
     // A row waiting for room on your server says so, to be put back in line.
+    for (const entry of queue) held.add(entry.key);
     localStorage.setItem(
       QUEUE_KEY,
-      JSON.stringify(queue.filter((entry, index) => index < QUEUE_MAX || isActive(entry)).map(({ key, id, url, title, preset, playlist, state, stage, error, filename }) => ({
+      JSON.stringify(mergeRows(queue, storedQueue(), held).filter((entry, index) => index < QUEUE_MAX || isActive(entry)).map(({ key, id, url, title, preset, playlist, state, stage, error, filename }) => ({
         key, id, url, title, preset, playlist, state, error, filename, stage: stage === 'waiting' ? stage : undefined,
       }))),
     );
@@ -1630,8 +1652,7 @@ async function init() {
   for (const input of document.querySelectorAll('input[name="subs"]')) {
     input.checked = input.value === settings.subs;
     input.addEventListener('change', (event) => {
-      settings.subs = event.target.value;
-      saveSettings();
+      savePreference({ subs: event.target.value });
       syncSubFields();
     });
   }
