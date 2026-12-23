@@ -153,3 +153,13 @@ test('a list that came without some of its videos still says so after a reload',
     assert.match(page.rowHtml(page.rows()[0]), /2 of 12 videos could not be downloaded/);
   });
 });
+
+test('a finished file whose link did not outlive a reload offers Try again', async () => {
+  const localStorage = storage({ 'siphon:settings': settings(), 'siphon:queue': [row(2), row(1, { id: 's1' })] });
+  await tabs([{ localStorage, backend: jobs({ s1: { state: 'done' } }) }], async (page) => {
+    const [streamed, kept] = page.rows().map((entry) => page.rowHtml(entry));
+    assert.match(streamed, /data-retry="2-abc-0"/);
+    assert.match(kept, />Save</);
+    assert.doesNotMatch(kept, /data-retry/, 'a file that is still there needs no second download');
+  });
+});

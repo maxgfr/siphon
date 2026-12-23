@@ -558,11 +558,18 @@ const STAGE_TEXT = {
   failed: 'Failed',
 };
 
+/**
+ * Finished, with no way left to the file: an instance streams it from an
+ * address that is good for a moment and is not kept over a reload.
+ */
+const isLinkGone = (entry) => entry.state === 'done' && !entry.id && !fileHref(entry.fileUrl);
+
 function rowLabel(entry) {
   if (entry.state === 'error') return entry.error || 'Failed';
   // A device download (ids from this tab start `b-`) that is gone was cut
   // off by a reload or swept; "the server" would be the wrong place to blame.
   if (entry.state === 'expired') return String(entry.id || '').startsWith('b-') ? 'Interrupted, or no longer on this device' : 'No longer on the server';
+  if (isLinkGone(entry)) return `${entry.filename || 'Finished'} — its link is gone, Try again gets a new one`;
   if (entry.state === 'done') return entry.filename || 'Ready';
   const stage = STAGE_TEXT[entry.stage] || 'Working…';
   return entry.itemsTotal ? `${stage} ${entry.itemsDone || 1}/${entry.itemsTotal}` : stage;
@@ -603,7 +610,7 @@ function rowHtml(entry) {
       ? `<a class="q-act primary" href="${escapeHtml(fileHref(entry.fileUrl))}" download="${escapeHtml(entry.filename || '')}">Save</a>`
       : '') +
     (active ? `<button class="q-act" type="button" data-cancel="${escapeHtml(entry.key)}">Cancel</button>` : '') +
-    (entry.state === 'error' || entry.state === 'expired' ? `<button class="q-act" type="button" data-retry="${escapeHtml(entry.key)}">Try again</button>` : '') +
+    (entry.state === 'error' || entry.state === 'expired' || isLinkGone(entry) ? `<button class="q-act" type="button" data-retry="${escapeHtml(entry.key)}">Try again</button>` : '') +
     '</div>'
   );
 }
