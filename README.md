@@ -452,7 +452,8 @@ that are yours: the bridge, the relay, the server.
 
 - **A queue.** Paste, tap, and the box clears for the next link; one typed
   without `https://` is taken with it. Each download
-  is a row with its own progress; several run at once; rows survive a reload,
+  is a row with its own progress; several run at once, four on this device and
+  the rest in line behind them; rows survive a reload,
   and a server that does not answer for a moment then is asked again rather
   than given up on. Cancel stops a row where it is, a conversion on the device
   included. The list holds 20 rows: the oldest finished one makes room for a

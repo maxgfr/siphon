@@ -510,6 +510,8 @@ const STAGE_TEXT = {
   // Your server has as many downloads in flight as it takes; this one is
   // started as soon as it has room.
   waiting: 'Waiting for your server to have room…',
+  // This device makes a few downloads at a time; this one is next in line.
+  queued: 'Waiting for a download before it to finish…',
   // A bar that silently jumps back to zero reads as a bug. Naming the reason
   // turns the same event into the app visibly working around YouTube.
   retrying: 'Retrying — YouTube asked for a login',

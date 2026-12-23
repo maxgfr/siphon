@@ -26,6 +26,15 @@ const FILE_TTL_MS = 3600_000;
 /** How long a probe's work is reused, so tapping Download does not redo it. */
 const PROBE_TTL_MS = 120_000;
 
+/**
+ * How many downloads run on this device at once; the rest wait in line.
+ *
+ * A pasted list, or "All" on a playlist of fifty, used to start every one of
+ * them together. A stream is held in memory until it is converted, so fifty
+ * were fifty videos in one tab, which a phone answers by closing it.
+ */
+export const MAX_RUNNING = 4;
+
 const nowSeconds = () => Date.now() / 1000;
 
 export class BrowserBackend {
@@ -45,6 +54,9 @@ export class BrowserBackend {
     this.supportsPlaylist = false;
     /** @type {Map<string, object>} */
     this.jobs = new Map();
+    this.running = 0;
+    /** @type {object[]} jobs waiting for one of the running ones to end */
+    this.line = [];
     this.configure({ coreUrl, escape, resolvers });
 
     // Clear out whatever a previous session left behind. Nothing is spared:
@@ -144,12 +156,33 @@ export class BrowserBackend {
       startedAt: Date.now(),
     };
     this.jobs.set(id, job);
-    runJob(this, job).catch((error) => {
-      job.state = 'error';
-      job.stage = 'failed';
-      job.error = error instanceof BackendError ? [error.message, error.hint].filter(Boolean).join(' ') : String(error?.message || error);
-    });
+    this.line.push(job);
+    this.#next();
+    // Said only of one still in line: a free place is taken in #next().
+    if (this.line.includes(job)) job.stage = 'queued';
     return { kind: 'job', id };
+  }
+
+  /** Start what is first in line, for as long as there is a place. */
+  #next() {
+    while (this.running < MAX_RUNNING && this.line.length > 0) {
+      const job = this.line.shift();
+      // Cancelled while it waited: nothing to start.
+      if (job.controller.signal.aborted) continue;
+      job.stage = 'starting';
+      job.startedAt = Date.now();
+      this.running += 1;
+      runJob(this, job)
+        .catch((error) => {
+          job.state = 'error';
+          job.stage = 'failed';
+          job.error = error instanceof BackendError ? [error.message, error.hint].filter(Boolean).join(' ') : String(error?.message || error);
+        })
+        .finally(() => {
+          this.running -= 1;
+          this.#next();
+        });
+    }
   }
 
   /**

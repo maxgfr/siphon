@@ -153,3 +153,27 @@ test('the large-file warning is said beside what the row already said, not over 
     server.close();
   }
 });
+
+test('a pasted list runs a few downloads at a time, and the rest wait their turn', async () => {
+  // Every one used to start at once: fifty streams of a playlist, each held
+  // in memory until it is converted.
+  const server = await host({ '/show/index.m3u8': playlist(20, 6) }, { segmentBytes: 1000, delay: 5000 });
+  const backend = new BrowserBackend();
+  const ids = [];
+  const stages = async () => Promise.all(ids.map(async (id) => (await backend.poll(id)).stage));
+  try {
+    for (let i = 0; i < 7; i += 1) ids.push((await backend.start(`${server.base}/show/index.m3u8?n=${i}`, 'video_best')).id);
+    await sleep(300);
+    assert.deepEqual(await stages(), [...Array(4).fill('downloading'), ...Array(3).fill('queued')]);
+
+    // One cancelled while it waits is never started; one cancelled while it runs makes room.
+    await backend.cancel(ids.splice(4, 1)[0]);
+    await backend.cancel(ids.splice(0, 1)[0]);
+    await sleep(300);
+    assert.deepEqual(await stages(), [...Array(4).fill('downloading'), 'queued']);
+  } finally {
+    // The ones in line first, or each cancel would start the next.
+    for (const id of ids.reverse()) await backend.cancel(id);
+    server.close();
+  }
+});
