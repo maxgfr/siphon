@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-globalThis.location ??= new URL('https://maxgfr.github.io/siphon/');
+globalThis.location ??= new URL('https://siphon.maxgfr.fr/');
 const { PRESETS, PublicBackend } = await import('../web/api.js');
 
 const SCHEMA = {

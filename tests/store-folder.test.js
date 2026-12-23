@@ -1,7 +1,7 @@
 /**
- * The folder a device download waits in is ours, on an origin that is not.
+ * The folder a device download waits in is ours, on an origin that may not be.
  *
- * maxgfr.github.io serves every project site of the account from one origin,
+ * github.io serves every project site of an account from one origin,
  * and the origin private file system belongs to the origin. A folder named
  * "downloads" was anybody's: the sweep would have deleted their files. Ours is
  * named after the app, and what an earlier version left in the old one is

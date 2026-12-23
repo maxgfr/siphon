@@ -1,9 +1,9 @@
 /**
  * The access key of your own server, never in clear text in storage.
  *
- * GitHub Pages serves every project of an account from one origin, so this
- * page's localStorage is shared with dozens of other sites, and anything any
- * of them writes or reads there sits beside our settings. The settings stay in
+ * On a github.io address, every project of an account is served from one
+ * origin, so the page's localStorage is shared with all its other sites, and
+ * anything any of them writes or reads there sits beside our settings. The settings stay in
  * localStorage; the key does not. llm-connect's sealedStore keeps it encrypted with PQBox under a random key
  * in IndexedDB. The record name is authenticated; a copy of the full browser
  * profile or code on the same origin can still access the key.

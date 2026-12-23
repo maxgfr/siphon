@@ -17,9 +17,10 @@ services:
     environment:
       # Who may call the API from another origin. This container serves the
       # frontend too, and its own page needs no entry; the default adds the
-      # hosted page, https://maxgfr.github.io. Name yours if you host a copy.
+      # hosted page, https://siphon.maxgfr.fr, and the address it had before,
+      # https://maxgfr.github.io. Name yours if you host a copy.
       # Not "*" without a key: any site open in your browser could use it.
-      # ALLOWED_ORIGINS: "https://maxgfr.github.io"
+      # ALLOWED_ORIGINS: "https://siphon.maxgfr.fr"
       # Set this the moment the server is reachable from outside your network.
       # AUTH_TOKEN: "change-me"
       # This computer's address on your Wi-Fi, for Settings → Test to show as

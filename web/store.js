@@ -16,7 +16,7 @@ import { BackendError } from './errors.js';
 
 /**
  * Named after the app: the origin private file system belongs to the origin,
- * and maxgfr.github.io is one origin for every project site of the account.
+ * and a github.io address is one origin for every project site of the account.
  * A folder called "downloads" was anybody's, and the sweep below would have
  * deleted their files too.
  */

@@ -1,7 +1,7 @@
 /**
  * What comes back from localStorage, before anything trusts its shape.
  *
- * Every site on maxgfr.github.io shares one localStorage, an earlier version
+ * Every project site of a github.io account shares one localStorage, an earlier version
  * wrote other shapes, and a write can be cut short. One null where an object
  * belongs stopped the page half-way through its start, on this visit and on
  * every one after it. With one in the list, no download could be started.

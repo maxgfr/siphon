@@ -19,7 +19,7 @@ let relay;
 
 test.before(async () => {
   relay = spawn(process.execPath, ['relay/serve.mjs'], {
-    env: { ...process.env, PORT: String(PORT), ALLOWED_ORIGINS: 'https://maxgfr.github.io' },
+    env: { ...process.env, PORT: String(PORT), ALLOWED_ORIGINS: 'https://siphon.maxgfr.fr' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   // It announces itself once it is listening. Match on the accumulated
@@ -51,11 +51,11 @@ test.after(() => {
 test('a preflight comes back through Node with the reflected headers', async () => {
   const response = await fetch(`${BASE}/?url=${encodeURIComponent('https://www.youtube.com/x')}`, {
     method: 'OPTIONS',
-    headers: { Origin: 'https://maxgfr.github.io', 'Access-Control-Request-Headers': 'x-goog-visitor-id' },
+    headers: { Origin: 'https://siphon.maxgfr.fr', 'Access-Control-Request-Headers': 'x-goog-visitor-id' },
   });
   assert.equal(response.status, 204);
   assert.equal(response.headers.get('access-control-allow-headers'), 'x-goog-visitor-id');
-  assert.equal(response.headers.get('access-control-allow-origin'), 'https://maxgfr.github.io');
+  assert.equal(response.headers.get('access-control-allow-origin'), 'https://siphon.maxgfr.fr');
 });
 
 test('the origin allow-list is read from the environment', async () => {
@@ -68,7 +68,7 @@ test('the origin allow-list is read from the environment', async () => {
 
 test('a refused host is a JSON 403, body intact', async () => {
   const response = await fetch(`${BASE}/?url=${encodeURIComponent('https://evil.example/x')}`, {
-    headers: { Origin: 'https://maxgfr.github.io' },
+    headers: { Origin: 'https://siphon.maxgfr.fr' },
   });
   assert.equal(response.status, 403);
   // The mark that says the relay refused, not the host: a header Node's
@@ -78,7 +78,7 @@ test('a refused host is a JSON 403, body intact', async () => {
 });
 
 test('a missing target is a 400', async () => {
-  const response = await fetch(`${BASE}/`, { headers: { Origin: 'https://maxgfr.github.io' } });
+  const response = await fetch(`${BASE}/`, { headers: { Origin: 'https://siphon.maxgfr.fr' } });
   assert.equal(response.status, 400);
 });
 
@@ -88,7 +88,7 @@ test('a POST body is accepted by the bridge rather than rejected for lack of dup
   // to answer, instead of throwing on construction.
   const response = await fetch(`${BASE}/?url=${encodeURIComponent('https://evil.example/x')}`, {
     method: 'POST',
-    headers: { Origin: 'https://maxgfr.github.io', 'Content-Type': 'application/json' },
+    headers: { Origin: 'https://siphon.maxgfr.fr', 'Content-Type': 'application/json' },
     body: '{"a":1}',
   });
   assert.equal(response.status, 403);

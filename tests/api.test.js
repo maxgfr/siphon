@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-globalThis.location ??= new URL('https://maxgfr.github.io/siphon/');
+globalThis.location ??= new URL('https://siphon.maxgfr.fr/');
 const { Siphon } = await import('../web/api.js');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

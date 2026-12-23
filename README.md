@@ -10,7 +10,7 @@ in a click, or your own yt-dlp server.
 
 | | what you need | YouTube | best for |
 |---|---|---|---|
-| **1. The page alone** — [maxgfr.github.io/siphon](https://maxgfr.github.io/siphon/) | nothing | through an Invidious, Piped or cobalt instance you paste in settings — or the bridge, a userscript | direct files, HLS streams, pages that declare their video; phones |
+| **1. The page alone** — [siphon.maxgfr.fr](https://siphon.maxgfr.fr/) | nothing | through an Invidious, Piped or cobalt instance you paste in settings — or the bridge, a userscript | direct files, HLS streams, pages that declare their video; phones |
 | **2. Your own server** | one `docker run` on any machine you own | yes — the most capable: every site yt-dlp knows, playlists, subtitles, your cookies | everything, and anything that needs your identity |
 | **3. A quick deploy** | one click: a relay on Cloudflare, or the server on Render or Fly | yes | a phone, from anywhere, with no machine at home |
 | **4. Public servers** | nothing | whatever the daily measurement found working today | a chance, not a plan — see below |
@@ -156,14 +156,15 @@ policy brings it back after a reboot; with a name, the same command run
 again would be refused, and `docker start siphon` is what starts a stopped one.
 
 Or use the hosted page and point it at the machine you are sitting at: open
-[the page](https://maxgfr.github.io/siphon/), **Settings → Use this
+[the page](https://siphon.maxgfr.fr/), **Settings → Use this
 computer**, Save. Browsers treat `localhost` as a secure context, so the
 HTTPS page may call it; Chrome's private-network preflight is answered.
 Verified in a real browser. Newer Chrome also asks you, once, whether the
 page may reach apps on this device — its local network access permission:
 allow it, or the page cannot reach the server. `ALLOWED_ORIGINS` names that
-page by default and nothing else, so another site open in the same browser
-is refused — name your own page there if you host a copy.
+page by default, with the address it had before, and nothing else, so
+another site open in the same browser is refused — name your own page there
+if you host a copy.
 
 `docker compose up -d` does the same, with somewhere obvious to put
 `AUTH_TOKEN`. To build from source:
@@ -185,7 +186,7 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
   so the phone gets no service worker, no share target, and a **Paste**
   button that only focuses the field. The share
   sheet — a link from the YouTube app in two taps — needs HTTPS: install
-  [the hosted page](https://maxgfr.github.io/siphon/) and set its helper to
+  [the hosted page](https://siphon.maxgfr.fr/) and set its helper to
   an HTTPS address for this machine, the tunnel below or
   [Tailscale](https://tailscale.com)'s `tailscale serve`. On installed iOS
   the finished file is offered as a link to tap, since a home-screen app
@@ -321,7 +322,7 @@ The server takes environment variables:
 
 | variable | default | what it does |
 |---|---|---|
-| `ALLOWED_ORIGINS` | `https://maxgfr.github.io` | Comma-separated origins allowed to call the API from another origin; a page's full address is read as its origin, the only part a browser sends. The server's own page needs no entry. Name your page if you host a copy; `*` without `AUTH_TOKEN` lets any site open in your browser use the server, and the server says so at startup. |
+| `ALLOWED_ORIGINS` | `https://siphon.maxgfr.fr,https://maxgfr.github.io` | Comma-separated origins allowed to call the API from another origin; a page's full address is read as its origin, the only part a browser sends. The server's own page needs no entry. Name your page if you host a copy; `*` without `AUTH_TOKEN` lets any site open in your browser use the server, and the server says so at startup. |
 | `AUTH_TOKEN` | *(unset)* | Shared secret. **Set it the moment the server is reachable from the internet.** Paste the same value into the app's settings. The server warns at startup without one. |
 | `MAX_CONCURRENT_JOBS` | `3` | Downloads running at once. |
 | `JOB_TTL_SECONDS` | `3600` | How long a finished file stays on disk. Swept on a timer, and what a previous run left is swept at startup. |
@@ -420,8 +421,9 @@ and set `ALLOWED_ORIGINS` on the server to the page's origin
 `web/config.json` is what a fresh visitor starts from, and
 `.github/workflows/relay-config.yml` decides what goes in it — from a runner
 with real network, by asking each candidate exactly what the page asks, with
-the page's own Origin: `https://<owner>.github.io` for the repository it runs
-in, or the repository variable `SIPHON_ORIGIN` for a custom domain, so a relay
+the page's own Origin: `https://siphon.maxgfr.fr` here,
+`https://<owner>.github.io` in a fork, or the repository variable
+`SIPHON_ORIGIN` for a custom domain, so a relay
 locked to your page is measured as your page reaches it:
 
 - **relays**: your own (`SIPHON_RELAY_URL`) first, then the public CORS

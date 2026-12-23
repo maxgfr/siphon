@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         siphon bridge
 // @namespace    https://github.com/maxgfr/siphon
-// @version      1.2.0
+// @version      1.3.0
 // @description  Lets siphon fetch from hosts that refuse a web page — YouTube included — using your userscript manager's privileges. No server anywhere.
 // @author       siphon
 // @downloadURL  https://raw.githubusercontent.com/maxgfr/siphon/main/bridge/siphon-bridge.user.js
 // @updateURL    https://raw.githubusercontent.com/maxgfr/siphon/main/bridge/siphon-bridge.user.js
+// @match        https://siphon.maxgfr.fr/*
 // @match        https://maxgfr.github.io/siphon/*
 // @match        http://localhost:8000/*
 // @match        http://127.0.0.1:8000/*

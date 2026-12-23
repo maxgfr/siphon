@@ -39,10 +39,10 @@ const INSTANCES = join(HERE, '..', 'web', 'instances.json');
  * The page every check asks as. A relay's ALLOWED_ORIGINS and an instance's
  * CORS answer are both about this origin, so it has to be the page that will
  * use them: the workflows pass the repository's own (SIPHON_ORIGIN), and a
- * fork measured as maxgfr.github.io found its own relay shut every day. Cut
+ * fork measured as siphon.maxgfr.fr found its own relay shut every day. Cut
  * to an origin, which is all a browser sends of a page's address.
  */
-export const ORIGIN = new URL(process.env.SIPHON_ORIGIN || 'https://maxgfr.github.io').origin;
+export const ORIGIN = new URL(process.env.SIPHON_ORIGIN || 'https://siphon.maxgfr.fr').origin;
 export const ROBOTS = 'https://www.youtube.com/robots.txt';
 export const VIDEO_ID = 'jNQXAC9IVRw';
 

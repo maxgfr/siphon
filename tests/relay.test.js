@@ -18,7 +18,7 @@ import zlib from 'node:zlib';
 
 import worker from '../relay/worker.js';
 
-const ORIGIN = 'https://maxgfr.github.io';
+const ORIGIN = 'https://siphon.maxgfr.fr';
 const realFetch = globalThis.fetch;
 
 /** Stand in for the network, and record exactly what the relay asked it for. */
@@ -129,7 +129,7 @@ test("the page's address in ALLOWED_ORIGINS admits the page, since a browser sen
   // locked the page out of its own relay.
   const upstream = stubUpstream();
   try {
-    for (const setting of ['https://maxgfr.github.io/siphon/', 'https://maxgfr.github.io/', 'HTTPS://MAXGFR.GITHUB.IO', 'https://maxgfr.github.io:443']) {
+    for (const setting of ['https://siphon.maxgfr.fr/index.html', 'https://siphon.maxgfr.fr/', 'HTTPS://SIPHON.MAXGFR.FR', 'https://siphon.maxgfr.fr:443']) {
       const env = { ALLOWED_ORIGINS: setting };
       const allowed = await call(relayUrl(YT), { headers: { Origin: ORIGIN }, env });
       assert.equal(allowed.status, 200, setting);

@@ -46,8 +46,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      // Only our own: maxgfr.github.io is one origin shared by every project
-      // site of the account, and caches.keys() lists all of theirs too.
+      // Only our own: a github.io address is one origin shared by every project
+      // site of an account, and caches.keys() lists all of theirs too.
       .then((keys) => Promise.all(keys.filter((key) => key.startsWith('siphon-') && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
@@ -60,6 +60,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // backends are never ours to cache
   if (url.pathname.includes('/api/')) return;
+  // The page that hands the data over from the former address is no part of
+  // the app: with no network, the shell must not open in its place.
+  if (url.pathname.endsWith('/move.html')) return;
 
   // A share or the bookmarklet opens the page as ./?text=… or ./?url=…, and
   // the link in it — a signed address, a token — is out of the address bar

@@ -146,7 +146,7 @@ test('nothing passing is no relay, never a dead one', async () => {
 
 test("the page asked as is this repository's, so a fork's relay is measured as its page reaches it", () => {
   // The workflows pass the repository's Pages origin. Asked as
-  // maxgfr.github.io, a fork's relay — locked to the fork's page as the
+  // siphon.maxgfr.fr, a fork's relay — locked to the fork's page as the
   // README says — answered 403 every day and was logged as down. Run as the
   // workflow runs it: the variable set, then the scripts, then the relay.
   const script = `
@@ -168,7 +168,7 @@ test("the page asked as is this repository's, so a fork's relay is measured as i
   assert.equal(said.config, 'https://forkowner.github.io');
   assert.equal(said.instances, 'https://forkowner.github.io');
   assert.equal(said.robots, 'ok (cors=https://forkowner.github.io)');
-  assert.equal(ORIGIN, 'https://maxgfr.github.io', 'unset, the upstream page as before');
+  assert.equal(ORIGIN, 'https://siphon.maxgfr.fr', 'unset, the upstream page as before');
 });
 
 /* ------------------------------------------------------------------ cobalt */

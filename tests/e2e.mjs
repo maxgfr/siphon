@@ -589,7 +589,7 @@ const results = [];
 /**
  * Where an access key sits once saved: sealed (PQBox, name bound) in
  * siphon-sealed, and in clear nowhere — not in localStorage, which every
- * site on maxgfr.github.io shares, nor in the sealed record's bytes.
+ * site of a github.io account shares, nor in the sealed record's bytes.
  */
 function keyAtRest(tab, key) {
   return tab.evaluate(async (key) => {

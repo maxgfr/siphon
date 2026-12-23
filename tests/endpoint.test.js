@@ -305,13 +305,13 @@ test('a server on this computer that does not answer is not blamed on mixed cont
   // "browsers refuse mixed content" would send the person away from a route
   // that works once the server is up and names this page.
   const { fetchImpl } = stub({});
-  await onPage('https://maxgfr.github.io', async () => {
+  await onPage('https://siphon.maxgfr.fr', async () => {
     for (const address of ['http://127.0.0.1:8000', 'http://localhost:8000', 'http://[::1]:8000']) {
       const error = await detectEndpoint(address, '', fetchImpl).catch((e) => e);
       assert.doesNotMatch(error.message, /mixed content/i, address);
       assert.match(error.message, /running/, address);
       assert.match(error.message, /ALLOWED_ORIGINS/, address);
-      assert.match(error.message, /https:\/\/maxgfr\.github\.io/, `${address}: names the origin to allow`);
+      assert.match(error.message, /https:\/\/siphon\.maxgfr\.fr/, `${address}: names the origin to allow`);
     }
     // A plain-HTTP address on the network is mixed content, and is still called that.
     await assert.rejects(() => detectEndpoint('http://192.168.1.5:8000', '', fetchImpl), /mixed content/i);
@@ -338,7 +338,7 @@ test('the same goes for a download that cannot reach the server', async () => {
     throw new TypeError('Failed to fetch');
   };
   try {
-    await onPage('https://maxgfr.github.io', async () => {
+    await onPage('https://siphon.maxgfr.fr', async () => {
       const local = await new ServerBackend({ base: 'http://127.0.0.1:8000' }).health().catch((e) => e);
       assert.doesNotMatch(`${local.message} ${local.hint}`, /mixed content|plain HTTP/i);
       assert.match(local.hint, /ALLOWED_ORIGINS/);

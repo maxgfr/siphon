@@ -288,7 +288,7 @@ def test_the_weekly_image_rebuild_cannot_reuse_last_weeks_yt_dlp() -> None:
 
 def test_the_daily_measurements_ask_as_this_repositorys_page() -> None:
     # A fork's relay answers only the fork's page. Asked with the Origin of
-    # maxgfr.github.io, the owner's relay was measured dead every day, and
+    # siphon.maxgfr.fr, the owner's relay was measured dead every day, and
     # what the log reported was a refusal the measurement had caused.
     for name, script in (("relay-config.yml", "scripts/relay-config.mjs"), ("instances.yml", "scripts/instances.mjs")):
         workflow = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())
@@ -297,6 +297,8 @@ def test_the_daily_measurements_ask_as_this_repositorys_page() -> None:
         for step in runs:
             origin = step.get("env", {}).get("SIPHON_ORIGIN", "")
             assert "vars.SIPHON_ORIGIN" in origin and "github.repository_owner" in origin, f"{name}: {origin!r}"
+            # The upstream page has a domain of its own, which a fork's has not.
+            assert "github.repository == 'maxgfr/siphon' && 'https://siphon.maxgfr.fr'" in origin, f"{name}: {origin!r}"
 
 
 def test_the_pages_deploy_gives_the_owners_relay_a_scheme(tmp_path: Path) -> None:

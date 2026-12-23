@@ -240,8 +240,8 @@ let keptKey = '';
  * Remember the settings, and say whether they will survive a reload.
  *
  * The access key is not in what goes to localStorage: this origin's storage
- * is shared with every other site on maxgfr.github.io, so the key goes to
- * secret.js, encrypted. `keyed` is what tells the next visit there is one to
+ * is shared with every other project site on a github.io address, so the key
+ * goes to secret.js, encrypted. `keyed` is what tells the next visit there is one to
  * read back. Never throws: private mode or a full storage leaves the session
  * working, and the Save button says it will not be remembered.
  *
@@ -1538,7 +1538,7 @@ function showPhoneHint(helper, address = '') {
   const plain = !route.urls || route.urls.some((url) => /^http:/i.test(url));
   const https = location.protocol === 'https:'
     ? 'this page'
-    : '<a href="https://maxgfr.github.io/siphon/" target="_blank" rel="noopener">the hosted page</a>';
+    : '<a href="https://siphon.maxgfr.fr/" target="_blank" rel="noopener">the hosted page</a>';
   body.innerHTML = `${where}<br>${
     plain
       ? `Plain http works, but will not install as an app or appear in the share sheet. For that, and away from home, use ${https} with an HTTPS helper — a tunnel or tailscale serve; see the README.`

@@ -95,3 +95,10 @@ test('every file of the app is asked of the server again, so an update is not ha
     { url: 'https://pages.example/siphon/app.js', cache: 'no-cache' },
   ]);
 });
+
+test('the worker leaves move.html to the browser, and never answers it with the app', async () => {
+  const { fire, asked } = worker();
+  await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: 'https://siphon.maxgfr.fr/move.html' } });
+  await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: 'https://pages.example/siphon/move.html' } });
+  assert.deepEqual(asked, []);
+});

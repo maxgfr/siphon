@@ -59,7 +59,11 @@ from pydantic import BaseModel, Field
 # serves its own interface from the same origin, which needs no entry here,
 # and "*" on a server with no key would let any site the owner happens to
 # visit drive it — their home IP, their YouTube session, their LAN.
-HOSTED_PAGE_ORIGIN = "https://maxgfr.github.io"
+HOSTED_PAGE_ORIGIN = "https://siphon.maxgfr.fr"
+# The same page before it had a domain of its own. A copy installed from there
+# still opens there, and a server updated under it has to keep answering.
+FORMER_PAGE_ORIGIN = "https://maxgfr.github.io"
+DEFAULT_ORIGINS = f"{HOSTED_PAGE_ORIGIN},{FORMER_PAGE_ORIGIN}"
 
 
 def origins_from(value: str) -> list[str]:
@@ -82,7 +86,7 @@ def origins_from(value: str) -> list[str]:
     return origins
 
 
-ALLOWED_ORIGINS = origins_from(os.environ.get("ALLOWED_ORIGINS", HOSTED_PAGE_ORIGIN))
+ALLOWED_ORIGINS = origins_from(os.environ.get("ALLOWED_ORIGINS", DEFAULT_ORIGINS))
 
 # Optional shared secret. Unset means open — fine on a LAN or behind Tailscale,
 # not fine on a public URL, and the health endpoint reports which one you are in

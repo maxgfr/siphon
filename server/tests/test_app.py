@@ -279,7 +279,7 @@ def test_private_network_still_obeys_the_origin_allow_list(monkeypatch: pytest.M
     scoped = FastAPI()
     scoped.add_middleware(
         CORSMiddleware,
-        allow_origins=["https://maxgfr.github.io"],
+        allow_origins=["https://siphon.maxgfr.fr"],
         allow_methods=["GET"],
         allow_headers=["*"],
         allow_private_network=True,
@@ -1679,10 +1679,10 @@ class TestDiskIsSwept:
 
 
 class TestOrigins:
-    def test_the_default_names_the_hosted_page_only(self) -> None:
+    def test_the_default_names_the_hosted_page_and_its_former_address_only(self) -> None:
         if "ALLOWED_ORIGINS" in __import__("os").environ:
             pytest.skip("ALLOWED_ORIGINS is set in this environment")
-        assert server_app.ALLOWED_ORIGINS == ["https://maxgfr.github.io"]
+        assert server_app.ALLOWED_ORIGINS == ["https://siphon.maxgfr.fr", "https://maxgfr.github.io"]
 
     def test_a_pages_address_is_cut_to_its_origin(self) -> None:
         # A browser's Origin has no path, and CORS compares it with each entry
@@ -1695,7 +1695,7 @@ class TestOrigins:
             "http://localhost:8080",
         ]
         env = __import__("os").environ
-        assert server_app.ALLOWED_ORIGINS == server_app.origins_from(env.get("ALLOWED_ORIGINS", server_app.HOSTED_PAGE_ORIGIN))
+        assert server_app.ALLOWED_ORIGINS == server_app.origins_from(env.get("ALLOWED_ORIGINS", server_app.DEFAULT_ORIGINS))
 
     def test_and_the_page_named_that_way_is_answered(self) -> None:
         from starlette.middleware.cors import CORSMiddleware
