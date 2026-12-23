@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
@@ -47,4 +48,43 @@ test('and the shell names nothing that does not exist, or the whole install fail
   for (const match of sw.matchAll(/'\.\/([\w./-]+)'/g)) {
     assert.doesNotThrow(() => readFileSync(join(WEB, match[1])), `${match[1]} is listed but missing`);
   }
+});
+
+/** sw.js run against stand-ins, with what it asked the network for. */
+function worker() {
+  const listeners = {};
+  const asked = [];
+  const cache = { addAll: async (requests) => requests.forEach((request) => asked.push({ url: String(request.url || request), cache: request.cache })), put: async () => {}, match: async () => null };
+  runInNewContext(readFileSync(join(WEB, 'sw.js'), 'utf8'), {
+    self: { addEventListener: (type, listener) => (listeners[type] = listener), location: new URL('https://pages.example/siphon/sw.js'), skipWaiting: async () => {}, clients: { claim: async () => {} } },
+    caches: { open: async () => cache, keys: async () => [], delete: async () => true },
+    Request: class {
+      constructor(url, init) {
+        Object.assign(this, { url, ...init });
+      }
+    },
+    URL,
+    fetch: async (request, init = {}) => {
+      asked.push({ url: String(request.url || request), cache: init.cache });
+      return new Response('ok');
+    },
+  });
+  const fire = async (type, event = {}) => {
+    let waited;
+    listeners[type]({ ...event, waitUntil: (promise) => (waited = promise), respondWith: (promise) => (waited = promise) });
+    await waited;
+  };
+  return { fire, asked };
+}
+
+test('every file of the app is asked of the server again, so an update is not half old and half new', async () => {
+  // Pages lets each file be reused for ten minutes from when it was last
+  // fetched, so right after a deploy the browser's own cache gave a new page
+  // some of its old modules.
+  const { fire, asked } = worker();
+  await fire('install');
+  await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: 'https://pages.example/siphon/' } });
+  await fire('fetch', { request: { method: 'GET', mode: 'cors', url: 'https://pages.example/siphon/app.js' } });
+  assert.ok(asked.length > 20, `${asked.length} requests`);
+  assert.deepEqual(asked.filter((request) => request.cache !== 'no-cache'), []);
 });

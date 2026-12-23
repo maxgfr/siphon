@@ -28,8 +28,18 @@ const SHELL = [
   './secret.js', './vendor/llm-connect-sealed-store.js',
 ];
 
+/**
+ * Ask the server whether a file changed, rather than take the browser's copy.
+ *
+ * GitHub Pages lets every file be reused for ten minutes, each counted from
+ * when it was last fetched. For that long after a deploy, "network first" was
+ * the browser's own cache first: a new page with some of the old modules, an
+ * import that is not there, and a blank screen. Unchanged files answer 304.
+ */
+const FRESH = { cache: 'no-cache' };
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((path) => new Request(path, FRESH)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -62,7 +72,9 @@ self.addEventListener('fetch', (event) => {
   // Network first, so a deploy is picked up on the next load rather than
   // needing the user to clear site data; the cache is the fallback.
   event.respondWith(
-    fetch(request)
+    // A navigation cannot be asked again with other options, only as a new
+    // request; a redirect is left for the browser to follow, as it was.
+    (request.mode === 'navigate' ? fetch(request.url, { ...FRESH, credentials: 'same-origin', redirect: 'manual' }) : fetch(request, FRESH))
       .then((response) => {
         if (response.ok && key) {
           const copy = response.clone();
