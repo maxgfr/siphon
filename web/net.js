@@ -202,7 +202,7 @@ export class Fetcher {
     if (!response.ok) throw httpError(response, url);
     const direct = this.verdicts.get(this.#origin(url)) === 'direct';
     const landed = direct ? (response.redirected && response.url) || url : reportedUrl(response) || url;
-    return { text: await response.text(), url: landed };
+    return { text: await readText(response, url), url: landed };
   }
 
   /** A HEAD that falls back to a one-byte GET, since plenty of CDNs refuse HEAD. */
@@ -624,6 +624,72 @@ function createBridge() {
   // loaded announces itself unprompted, so a late install is picked up too.
   window.postMessage({ siphon: 'hello' }, '*');
   return state;
+}
+
+/**
+ * The most of a page or a playlist that is read. The longest playlists — a
+ * day of stream, every segment with a signed address — are a few megabytes;
+ * past this it is a log or an archive under a text type, and reading on would
+ * bring all of it into the tab to find no video in it.
+ */
+export const MAX_DOCUMENT = 32 * 1024 * 1024;
+
+/** The body as text, in the encoding the document says it is in. */
+async function readText(response, url) {
+  const tooLong = () =>
+    new BackendError(`What ${hostOf(url)} sent is too long to be a page or a playlist.`, {
+      hint: 'If it is the video itself, link to it with its extension, .mp4 say.',
+      retryable: false,
+    });
+  if (Number(response.headers.get('content-length')) > MAX_DOCUMENT) {
+    await response.body?.cancel().catch(() => {});
+    throw tooLong();
+  }
+  const parts = [];
+  let total = 0;
+  if (response.body) {
+    const reader = response.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > MAX_DOCUMENT) {
+        reader.cancel().catch(() => {});
+        throw tooLong();
+      }
+      parts.push(value);
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const part of parts) {
+    bytes.set(part, offset);
+    offset += part.length;
+  }
+  return decodeDocument(bytes, response.headers.get('content-type'));
+}
+
+/**
+ * Bytes to text as a browser reads a page: a byte-order mark first, then the
+ * charset of the Content-Type, then the one the page's own <meta> states.
+ * `response.text()` is UTF-8 whatever they say, so a page in Latin-1 or
+ * Shift_JIS named its file with replacement marks where the letters were.
+ */
+export function decodeDocument(bytes, contentType = '') {
+  const mark = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : '';
+  const header = /charset\s*=\s*["']?([\w:.-]+)/i.exec(contentType || '')?.[1];
+  let label = mark || header || '';
+  if (!label) {
+    const head = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
+    const stated = /<meta\b[^>]*\bcharset\s*=\s*["']?([\w:.-]+)/i.exec(head)?.[1] || '';
+    // Read as ASCII to get here, so it is not UTF-16, whatever it says.
+    label = /^utf-?16/i.test(stated) ? '' : stated;
+  }
+  try {
+    return new TextDecoder(label || 'utf-8').decode(bytes);
+  } catch {
+    return new TextDecoder().decode(bytes); // a charset nobody knows
+  }
 }
 
 function headersOf(response) {

@@ -289,6 +289,41 @@ test('a document that was redirected is relative to where it landed', async () =
   }
 });
 
+test('a page is read in the encoding it says it is in, not always as UTF-8', async () => {
+  const latin1 = (text) => Uint8Array.from(text, (char) => char.charCodeAt(0));
+  const read = async (body, headers = {}) => {
+    const stub = stubFetch([() => new Response(body, { headers })]);
+    try {
+      return (await new Fetcher().document('https://old.example/watch')).text;
+    } finally {
+      stub.restore();
+    }
+  };
+  assert.equal(await read(latin1('<title>Caf\u00e9</title>'), { 'Content-Type': 'text/html; charset=ISO-8859-1' }), '<title>Caf\u00e9</title>');
+  assert.match(await read(latin1('<meta charset="windows-1252"><title>Caf\u00e9</title>'), { 'Content-Type': 'text/html' }), /Caf\u00e9/);
+  assert.match(await read(Uint8Array.from([0xff, 0xfe, 0x48, 0, 0x69, 0])), /^Hi$/, 'a byte-order mark');
+  assert.match(await read('<meta charset="no-such-thing"><title>Caf\u00e9</title>', { 'Content-Type': 'text/html' }), /Caf\u00e9/, 'an unknown one falls back to UTF-8');
+});
+
+test('a document that never ends is not read to the end', async () => {
+  let pulled = 0;
+  const body = () => new ReadableStream({
+    pull(stream) {
+      pulled += 1;
+      // Bounded, so that code with no limit of its own fails this test rather than hangs it.
+      if (pulled > 80) return stream.close();
+      return stream.enqueue(new Uint8Array(1024 * 1024).fill(97));
+    },
+  });
+  const stub = stubFetch([() => new Response(body(), { headers: { 'Content-Type': 'text/plain' } })]);
+  try {
+    await assert.rejects(new Fetcher().document('https://logs.example/all'), /too long to be a page or a playlist/);
+    assert.ok(pulled < 40, `${pulled} MB read`);
+  } finally {
+    stub.restore();
+  }
+});
+
 test('through a relay, the address reported is the relay\'s, so the one asked for is kept', async () => {
   const stub = stubFetch([
     () => {
