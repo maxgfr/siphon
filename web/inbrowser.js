@@ -373,6 +373,7 @@ async function runJob(backend, job) {
             },
           });
 
+    if (data.length === 0) throw emptyFile();
     fetched.push({ track, data, ext: sourceExt(track) });
     bytesSoFar += data.length;
     doneWeight = base + weight;
@@ -553,7 +554,7 @@ async function runRaw(net, job, info, plan, resolve) {
 
   try {
     const url = await resolve(plan.video || plan.audio);
-    await net.stream(url, {
+    const received = await net.stream(url, {
       signal,
       onChunk: (chunk) => sink.write(chunk),
       onReset: () => sink.reset(),
@@ -569,6 +570,7 @@ async function runRaw(net, job, info, plan, resolve) {
         }
       },
     });
+    if (received === 0) throw emptyFile();
   } catch (error) {
     await sink.abort();
     throw error;
@@ -587,6 +589,16 @@ async function runRaw(net, job, info, plan, resolve) {
   job.stage = 'ready';
   job.state = 'done';
 }
+
+/**
+ * A file with nothing in it is not a download. Kept, the row said "Ready" and
+ * its Save button gave a file of zero bytes.
+ */
+const emptyFile = () =>
+  new BackendError('The host sent an empty file.', {
+    hint: 'The link may have expired: open it again on its site and copy it afresh.',
+    retryable: false,
+  });
 
 const sourceExt = (track) => (track.protocol === 'hls' ? 'ts' : track.container || 'mp4');
 

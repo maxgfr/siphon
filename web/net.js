@@ -290,6 +290,12 @@ export class Fetcher {
       try {
         const response = await this.request(url, { signal, headers, prefer });
         if (!response.ok && response.status !== 206) throw httpError(response, url);
+        if (response.status === 204 || response.status === 205) {
+          throw new BackendError(`${hostOf(url)} answered with nothing in it.`, {
+            hint: 'The link may have expired: open it again on its site and copy it afresh.',
+            retryable: false,
+          });
+        }
 
         // Asked to carry on, handed the whole file instead: this host does not
         // do ranges, so everything held so far is worthless.

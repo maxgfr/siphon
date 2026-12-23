@@ -247,6 +247,16 @@ test('and a span is not taken from another part of the file', async () => {
   }
 });
 
+test('an answer with no content is not a file', async () => {
+  const stub = stubFetch([() => new Response(null, { status: 204 })]);
+  try {
+    await assert.rejects(new Fetcher().bytes('https://cdn.example/clip.mp4'), /cdn\.example answered with nothing in it/);
+    assert.equal(stub.asked.length, 1, 'and it is not worth asking again');
+  } finally {
+    stub.restore();
+  }
+});
+
 test('stream hands chunks over without ever holding the file', async () => {
   const stub = stubFetch([() => ok(WHOLE)]);
   try {

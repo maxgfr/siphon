@@ -177,3 +177,24 @@ test('a pasted list runs a few downloads at a time, and the rest wait their turn
     server.close();
   }
 });
+
+test('a video with nothing in it fails, and is not kept as a finished one', async () => {
+  const server = createServer((request, response) => response.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': 0 }).end());
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const backend = new BrowserBackend();
+  const { id } = await backend.start(`http://127.0.0.1:${server.address().port}/clip.mp4`, 'video_best');
+  try {
+    let job;
+    for (let i = 0; i < 100; i += 1) {
+      job = await backend.poll(id);
+      if (job.state !== 'running') break;
+      await sleep(20);
+    }
+    assert.equal(job.state, 'error');
+    assert.match(job.error, /empty file/);
+    assert.equal(backend.fileUrl(id), '');
+  } finally {
+    await backend.cancel(id);
+    server.close();
+  }
+});
