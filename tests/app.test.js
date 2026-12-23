@@ -145,3 +145,11 @@ test('a waiting row goes to the next tab at once when its own is closed', async 
     await until('the job is made', () => page.rows()[0]?.id === 's1');
   });
 });
+
+test('a list that came without some of its videos still says so after a reload', async () => {
+  const note = '2 of 12 videos could not be downloaded.';
+  const localStorage = storage({ 'siphon:settings': settings({ helper: SERVER }), 'siphon:queue': [row(1, { id: 's1', playlist: true })] });
+  await tabs([{ localStorage, backend: jobs({ s1: { state: 'done', stage: 'ready', filename: 'List.zip', note } }) }], async (page) => {
+    assert.match(page.rowHtml(page.rows()[0]), /2 of 12 videos could not be downloaded/);
+  });
+});

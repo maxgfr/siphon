@@ -1092,6 +1092,10 @@ async function restoreQueue() {
         entry.progress = job.progress;
         entry.filename = job.filename || entry.filename;
         entry.error = job.error;
+        // What the row said beside its file: that a list is missing some of
+        // its videos, that a video has no subtitles.
+        entry.note = job.note || entry.note;
+        entry.totalBytes = job.totalBytes;
         if (entry.state === 'done') entry.fileUrl = backend.fileUrl(entry.id);
       } catch (error) {
         // Swept by the TTL, or a different server is configured now: the
