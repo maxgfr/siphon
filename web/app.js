@@ -610,7 +610,21 @@ function outcome(entry) {
   return '';
 }
 
+const PAGE_TITLE = document.title;
+/** Something finished while the page was out of sight, and nobody has looked since. */
+let unseen = false;
+
+/** What the tab says of the downloads, for whoever is in another one while they run. */
+function renderTitle() {
+  const running = queue.filter(isActive);
+  const only = running.length === 1 && running[0].stage === 'downloading' && running[0].progress > 0 ? running[0] : null;
+  const said = only ? `${Math.round(only.progress * 100)}%` : running.length ? `${running.length} running` : unseen ? 'Done' : '';
+  const title = said ? `${said} · siphon` : PAGE_TITLE;
+  if (document.title !== title) document.title = title;
+}
+
 function renderQueue() {
+  renderTitle();
   const section = $('queue');
   const list = $('queueList');
   section.hidden = queue.length === 0;
@@ -640,6 +654,7 @@ function renderQueue() {
       item.dataset.key = entry.key;
     } else if (item.dataset.state !== entry.state && outcome(entry)) {
       said.push(outcome(entry));
+      if (document.hidden) unseen = true;
     }
     item.dataset.state = entry.state;
     item.classList.toggle('q-error', entry.state === 'error' || entry.state === 'expired');
@@ -649,6 +664,7 @@ function renderQueue() {
   });
   // The rows change without a word; this is the word, for whoever cannot see them.
   if (said.length) $('queueStatus').textContent = said.join(' ');
+  if (unseen) renderTitle();
 }
 
 /**
@@ -1660,8 +1676,7 @@ async function init() {
   }
   $('subLangs').value = settings.subLangs;
   $('subLangs').addEventListener('input', (event) => {
-    settings.subLangs = event.target.value.trim() || 'en';
-    saveSettings();
+    savePreference({ subLangs: event.target.value.trim() || 'en' });
   });
   syncSubFields();
 
@@ -1823,6 +1838,11 @@ async function init() {
   });
   // A download on this device lives in this tab.
   window.addEventListener('beforeunload', guardUnload);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    unseen = false;
+    renderTitle();
+  });
 
   setupInstall();
   boot(loaded.firstVisit, shared.length > 1 ? shared : []);
