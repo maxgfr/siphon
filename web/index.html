@@ -264,9 +264,10 @@
           Netscape-format cookie extension and upload it here.
         </p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <label class="chip-btn" for="cookiesFile" style="display:grid;place-items:center">
+          <!-- Out of sight, not hidden: a hidden input is one no keyboard reaches. -->
+          <label class="chip-btn file-btn" for="cookiesFile">
             Upload cookies.txt
-            <input type="file" id="cookiesFile" accept=".txt,text/plain" hidden />
+            <input type="file" id="cookiesFile" class="sr-only" accept=".txt,text/plain" />
           </label>
           <button type="button" class="chip-btn" id="cookiesClear" hidden>Remove</button>
         </div>

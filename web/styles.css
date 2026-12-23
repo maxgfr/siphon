@@ -67,11 +67,11 @@
   --line-soft: #e6eded;
   --ink: #10191b;
   --ink-2: #3c4a4d;
-  --muted: #66777b;
-  --accent: #0f9a80;
+  --muted: #596a6e;
+  --accent: #0b7a65;
   --accent-ink: #ffffff;
   --accent-dim: #8fd6c8;
-  --accent-wash: rgba(15, 154, 128, 0.1);
+  --accent-wash: rgba(11, 122, 101, 0.1);
   --danger: #c93434;
   --danger-wash: rgba(201, 52, 52, 0.09);
   --warn: #a06a00;
@@ -88,11 +88,11 @@
     --line-soft: #e6eded;
     --ink: #10191b;
     --ink-2: #3c4a4d;
-    --muted: #66777b;
-    --accent: #0f9a80;
+    --muted: #596a6e;
+    --accent: #0b7a65;
     --accent-ink: #ffffff;
     --accent-dim: #8fd6c8;
-    --accent-wash: rgba(15, 154, 128, 0.1);
+    --accent-wash: rgba(11, 122, 101, 0.1);
     --danger: #c93434;
     --danger-wash: rgba(201, 52, 52, 0.09);
     --warn: #a06a00;
@@ -224,6 +224,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   min-height: 40px;
 }
 .chip-btn:active { background: var(--raised); }
+.file-btn { position: relative; display: grid; place-items: center; }
+.file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ------------------------------------------------------------------ result */
 
