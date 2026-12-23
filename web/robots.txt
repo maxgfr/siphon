@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://siphon.maxgfr.fr/sitemap.xml

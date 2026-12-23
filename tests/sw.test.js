@@ -102,3 +102,14 @@ test('the worker leaves move.html to the browser, and never answers it with the 
   await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: 'https://pages.example/siphon/move.html' } });
   assert.deepEqual(asked, []);
 });
+
+test('what search engines read is left to the network, and the page describes itself once', async () => {
+  const { fire, asked } = worker();
+  for (const name of ['robots.txt', 'sitemap.xml', 'og.png']) {
+    await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: `https://siphon.maxgfr.fr/${name}` } });
+  }
+  assert.deepEqual(asked, []);
+  const page = readFileSync(join(WEB, 'index.html'), 'utf8');
+  for (const tag of [/<title>/g, /name="description"/g, /rel="canonical"/g, /"og:title"/g]) assert.equal(page.match(tag)?.length, 1, String(tag));
+  assert.doesNotThrow(() => JSON.parse(/<script type="application\/ld\+json">(.*)<\/script>/.exec(page)[1]));
+});
