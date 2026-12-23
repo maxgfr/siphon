@@ -14,6 +14,7 @@
 import { PRESETS, BackendError, makeBackend, detectEndpoint, findInstance, bundledInfo, privacyNote, describeEndpoint, servesPages, withScheme, phoneRoute } from './api.js';
 import { asLink, looksLikeUrl, urlsIn } from './links.js';
 import { validateYtdlp, fromAdvanced } from './options.js';
+import { cleanRows, cleanSettings, mergeRows } from './saved.js';
 import { readSecret, writeSecret } from './secret.js';
 
 const SETTINGS_KEY = 'siphon:settings';
@@ -77,7 +78,7 @@ function loadSettings() {
     // The key used to be saved here in clear text; one that still is gets
     // moved into secret.js by init, and only then taken out of here.
     const { keyed, ...rest } = saved;
-    return { settings: { ...DEFAULT_SETTINGS, ...rest, key: typeof rest.key === 'string' ? rest.key : '' }, firstVisit: !raw, keyed: keyed === true };
+    return { settings: cleanSettings(rest, DEFAULT_SETTINGS, PRESETS.map((preset) => preset.id)), firstVisit: !raw, keyed: keyed === true };
   } catch {
     return { settings: { ...DEFAULT_SETTINGS }, firstVisit: true };
   }
@@ -456,6 +457,15 @@ let queue = [];
 let pollTimer = null;
 
 const isActive = (entry) => entry.state === 'running' || entry.state === 'starting';
+
+/** The list as it is in storage now, another tab's rows included; nothing when it cannot be read. */
+function storedQueue() {
+  try {
+    return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
 
 function saveQueue() {
   try {
@@ -899,12 +909,7 @@ function handOver(entry) {
 
 /** Re-check stored downloads against the server; the files may still be there. */
 async function restoreQueue() {
-  try {
-    queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
-    if (!Array.isArray(queue)) queue = [];
-  } catch {
-    queue = [];
-  }
+  queue = cleanRows(storedQueue());
   if (queue.length === 0) return;
   renderQueue();
 
