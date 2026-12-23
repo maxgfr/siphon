@@ -654,14 +654,28 @@ function outcome(entry) {
 }
 
 const PAGE_TITLE = document.title;
-/** Something finished while the page was out of sight, and nobody has looked since. */
-let unseen = false;
+/** How many ended while the page was out of sight, and nobody has looked since. */
+const unseen = { done: 0, failed: 0 };
+
+/** "4 running", "3 waiting" when none of them has started, or nothing. */
+function countText() {
+  const active = queue.filter(isActive);
+  const waiting = active.filter(isWaiting).length;
+  if (active.length > waiting) return `${active.length - waiting} running`;
+  return waiting ? `${waiting} waiting` : '';
+}
+
+/** What ended out of sight, as it ended. */
+function unseenText() {
+  if (unseen.failed) return unseen.done ? `${unseen.done} done, ${unseen.failed} failed` : 'Failed';
+  return unseen.done ? 'Done' : '';
+}
 
 /** What the tab says of the downloads, for whoever is in another one while they run. */
 function renderTitle() {
-  const running = queue.filter(isActive);
-  const only = running.length === 1 && running[0].stage === 'downloading' && running[0].progress > 0 ? running[0] : null;
-  const said = only ? `${Math.round(only.progress * 100)}%` : running.length ? `${running.length} running` : unseen ? 'Done' : '';
+  const active = queue.filter(isActive);
+  const only = active.length === 1 && active[0].stage === 'downloading' && active[0].progress > 0 ? active[0] : null;
+  const said = only ? `${Math.round(only.progress * 100)}%` : countText() || unseenText();
   const title = said ? `${said} · siphon` : PAGE_TITLE;
   if (document.title !== title) document.title = title;
 }
@@ -678,8 +692,8 @@ function renderQueue() {
     return;
   }
 
-  const running = queue.filter((e) => e.state === 'running' || e.state === 'starting').length;
-  $('queueLabel').textContent = running ? `Downloads — ${running} running` : 'Downloads';
+  const count = countText();
+  $('queueLabel').textContent = count ? `Downloads — ${count}` : 'Downloads';
   $('queueClear').hidden = !queue.some((e) => e.state !== 'running' && e.state !== 'starting');
 
   // Rows are keyed by their entry. The ones whose entry is gone go first, so
@@ -697,7 +711,7 @@ function renderQueue() {
       item.dataset.key = entry.key;
     } else if (item.dataset.state !== entry.state && outcome(entry)) {
       said.push(outcome(entry));
-      if (document.hidden) unseen = true;
+      if (document.hidden) unseen[entry.state === 'done' ? 'done' : 'failed'] += 1;
     }
     item.dataset.state = entry.state;
     item.classList.toggle('q-error', entry.state === 'error' || entry.state === 'expired');
@@ -707,7 +721,7 @@ function renderQueue() {
   });
   // The rows change without a word; this is the word, for whoever cannot see them.
   if (said.length) $('queueStatus').textContent = said.join(' ');
-  if (unseen) renderTitle();
+  if (unseen.done || unseen.failed) renderTitle();
 }
 
 /**
@@ -1966,7 +1980,8 @@ async function init() {
   window.addEventListener('pagehide', endLeases);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
-    unseen = false;
+    unseen.done = 0;
+    unseen.failed = 0;
     renderTitle();
   });
 

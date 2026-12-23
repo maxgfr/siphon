@@ -163,3 +163,31 @@ test('a finished file whose link did not outlive a reload offers Try again', asy
     assert.doesNotMatch(kept, /data-retry/, 'a file that is still there needs no second download');
   });
 });
+
+test('the title says how a download ended, not that it is done when it failed', async () => {
+  const localStorage = storage({ 'siphon:settings': settings(), 'siphon:queue': [] });
+  const table = { 'b-1-a': { state: 'running', stage: 'downloading' } };
+  await tabs([{ localStorage, backend: { start: async () => ({ kind: 'job', id: 'b-1-a' }), ...jobs(table) } }], async (page) => {
+    page.document.hidden = true;
+    await page.enqueueOne('https://cdn.example/a.mp4');
+    table['b-1-a'] = { state: 'error', error: 'The host answered 403.' };
+    await until('the row failed', () => page.rows()[0].state === 'error');
+    await idle();
+    assert.equal(page.document.title, 'Failed · siphon');
+  });
+});
+
+test('and counts as running only what runs', async () => {
+  const localStorage = storage({ 'siphon:settings': settings(), 'siphon:queue': [] });
+  let made = 0;
+  const backend = {
+    start: async () => ({ kind: 'job', id: `b-1-${(made += 1)}` }),
+    poll: async (id) => ({ state: 'running', stage: Number(id.slice(4)) > 4 ? 'queued' : 'downloading' }),
+  };
+  await tabs([{ localStorage, backend }], async (page) => {
+    for (let i = 0; i < 7; i += 1) await page.enqueueOne(`https://cdn.example/${i}.mp4`);
+    await until('all have been polled', () => page.rows().every((entry) => entry.stage !== 'starting'));
+    await idle();
+    assert.equal(page.document.title, '4 running · siphon');
+  });
+});
