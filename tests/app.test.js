@@ -44,3 +44,19 @@ test('a preference that does not fit leaves the settings another tab saved as th
     assert.equal(kept.endpoint, 'https://own.example');
   });
 });
+
+test('a download started while a first visit looks for a server is still there after', async () => {
+  let found;
+  const looking = new Promise((resolve) => {
+    found = resolve;
+  });
+  const backend = { start: async () => ({ kind: 'job', id: 'b-1-a' }), ...jobs({ 'b-1-a': { state: 'running', stage: 'downloading', progress: 0.5 } }) };
+  await tabs([{ localStorage: noStorage(), backend, detectEndpoint: () => looking }], async (page) => {
+    await page.enqueueOne('https://cdn.example/a.mp4');
+    const [entry] = page.rows();
+    found(HERE);
+    await idle();
+    assert.deepEqual(page.rows().map((item) => item.key), [entry.key]);
+    assert.equal(page.rows()[0], entry, 'the row being followed, not a copy of it');
+  });
+});

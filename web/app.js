@@ -14,7 +14,7 @@
 import { PRESETS, BackendError, makeBackend, detectEndpoint, findInstance, bundledInfo, privacyNote, describeEndpoint, servesPages, withScheme, phoneRoute } from './api.js';
 import { asLink, looksLikeUrl, urlsIn } from './links.js';
 import { validateYtdlp, fromAdvanced } from './options.js';
-import { cleanRows, cleanSettings, mergeRows } from './saved.js';
+import { cleanSettings, mergeRows } from './saved.js';
 import { readSecret, writeSecret } from './secret.js';
 
 const SETTINGS_KEY = 'siphon:settings';
@@ -953,15 +953,21 @@ function handOver(entry) {
 
 /** Re-check stored downloads against the server; the files may still be there. */
 async function restoreQueue() {
-  queue = cleanRows(storedQueue());
-  if (queue.length === 0) return;
+  // On a first visit this comes after a look for a server, which can take
+  // seconds on a screen that already works. What was started meanwhile is
+  // this tab's, and the stored rows go around it, never over it.
+  const live = queue;
+  for (const entry of live) held.add(entry.key);
+  queue = mergeRows(live, storedQueue(), held);
+  const restored = queue.filter((entry) => !live.includes(entry));
+  if (restored.length === 0) return;
   renderQueue();
 
   // Rows that were waiting for room on your server, which never saw them:
   // they go back in line.
   const waiting = [];
   await Promise.all(
-    queue.map(async (entry) => {
+    restored.map(async (entry) => {
       if (!entry.id) {
         if (entry.state === 'starting' && entry.stage === 'waiting' && backend?.full) {
           waiting.push(entry);
@@ -1871,7 +1877,7 @@ async function boot(firstVisit, shared = []) {
     syncSubFields();
   }
   await restoreQueue();
-  // After the restore, which puts back the saved rows in place of these.
+  // Once the rows are back and the helper is settled.
   if (shared.length) offerShared(shared);
   refreshBackendLabel();
   setupTour();
