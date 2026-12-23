@@ -225,6 +225,28 @@ test('a ranged read asks for its own span and is not confused by the file total'
   }
 });
 
+test('a span is cut out of the whole file when the host ignores the range', async () => {
+  // Each segment of a byte-range stream was then the whole stream, one after
+  // the other, in a file reported as ready.
+  const stub = stubFetch([() => ok(WHOLE)]);
+  try {
+    const out = await new Fetcher().bytes('https://cdn.example/clip.mp4', { range: { offset: 100, length: 50 } });
+    assert.deepEqual(out, WHOLE.slice(100, 150));
+    assert.equal(stub.asked.length, 1);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('and a span is not taken from another part of the file', async () => {
+  const stub = stubFetch([() => ok(WHOLE.slice(200, 250), { status: 206, from: 200 })]);
+  try {
+    await assert.rejects(new Fetcher().bytes('https://cdn.example/clip.mp4', { range: { offset: 100, length: 50 } }), /a different part of the file/);
+  } finally {
+    stub.restore();
+  }
+});
+
 test('stream hands chunks over without ever holding the file', async () => {
   const stub = stubFetch([() => ok(WHOLE)]);
   try {

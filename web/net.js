@@ -266,6 +266,10 @@ export class Fetcher {
    * the range and sends the whole file again is handled too: what was held is
    * thrown away and the caller told to start over.
    *
+   * Asked for a span, it hands over **that span and nothing else**. A host that
+   * ignores the range answers with the whole file, and every segment of a
+   * stream was then the whole stream: the span is cut out of what it sends.
+   *
    * And it **never has to hold the file**. The caller decides what a chunk
    * means — pile them up in memory, or write them straight to disk — which is
    * what lets a two-hour video land in OPFS without ever being in the heap.
@@ -295,21 +299,41 @@ export class Fetcher {
         }
         if (!range && received === 0) stated = totalOf(response) || stated;
 
-        if (!response.body) {
-          const whole = new Uint8Array(await response.arrayBuffer());
-          await onChunk(whole);
-          received += whole.length;
-          onProgress?.(received, stated || received);
-          return received;
+        // The answer's first byte, which is not always the one asked for: a
+        // whole file starts at zero, and a 206 says where it starts.
+        const wanted = (range?.offset ?? 0) + received;
+        let skip = wanted - (response.status === 206 ? contentRange(response)?.from ?? wanted : 0);
+        if (skip < 0) {
+          await response.body?.cancel().catch(() => {});
+          throw new BackendError(`${hostOf(url)} sent a different part of the file than the one asked for.`, { retryable: false });
         }
-
-        const reader = response.body.getReader();
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          await onChunk(value);
-          received += value.length;
+        const take = async (chunk) => {
+          let part = chunk;
+          if (skip > 0) {
+            part = chunk.subarray(skip);
+            skip -= Math.min(skip, chunk.length);
+          }
+          if (range) part = part.subarray(0, range.length - received);
+          if (part.length === 0) return;
+          await onChunk(part);
+          received += part.length;
           onProgress?.(received, stated);
+        };
+
+        if (!response.body) {
+          await take(new Uint8Array(await response.arrayBuffer()));
+        } else {
+          const reader = response.body.getReader();
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            await take(value);
+            if (range && received >= range.length) {
+              // The rest of the file is not ours to read.
+              reader.cancel().catch(() => {});
+              break;
+            }
+          }
         }
 
         // A stream that stops short is a cut connection, not a short file —
