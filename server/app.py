@@ -152,7 +152,12 @@ def cookie_copy(directory: Path) -> str | None:
     if not have_cookies():
         return None
     copy = directory / ".cookies.txt"
-    write_private(copy, COOKIES_PATH.read_text(encoding="utf-8"))
+    jar = COOKIES_PATH.read_text(encoding="utf-8")
+    # yt-dlp refuses a jar that does not open with the header, which some
+    # exporters omit or write below a comment of their own.
+    if not re.match(r"#( Netscape)? HTTP Cookie File", jar):
+        jar = "# Netscape HTTP Cookie File\n" + jar
+    write_private(copy, jar)
     return str(copy)
 
 # Serve the frontend from the same origin when it is present. That is what makes

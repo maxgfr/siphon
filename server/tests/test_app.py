@@ -406,6 +406,16 @@ class TestCookies:
         rows = ".youtube.com\tTRUE\t/\tTRUE\t1800000000\tSID\tvalue\n"
         assert server_app.looks_like_cookie_jar(rows)
 
+    @pytest.mark.parametrize("before", ["", "# exported by hand\n# Netscape HTTP Cookie File\n"])
+    def test_and_yt_dlp_can_read_it(self, before: str, tmp_path: Path) -> None:
+        """yt-dlp refuses a jar whose first line is not the header, and every download failed."""
+        rows = ".youtube.com\tTRUE\t/\tTRUE\t4000000000\tSID\tvalue\n"
+        client = TestClient(server_app.app)
+        assert client.post("/api/cookies", json={"cookies": before + rows}).status_code == 200
+        jar = server_app.yt_dlp.cookies.YoutubeDLCookieJar(server_app.cookie_copy(tmp_path))
+        jar.load()
+        assert [cookie.name for cookie in jar] == ["SID"]
+
     @pytest.mark.parametrize(
         "junk",
         [
