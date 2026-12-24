@@ -106,7 +106,8 @@ test('the worker leaves move.html to the browser, and never answers it with the 
 test('what search engines read is left to the network, and the page describes itself once', async () => {
   const { fire, asked } = worker();
   for (const name of ['robots.txt', 'sitemap.xml', 'og.png', 'fr/', 'fr/index.html']) {
-    await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: `https://siphon.maxgfr.fr/${name}` } });
+    // The worker's own origin: it leaves any other alone, whatever the name.
+    await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: `https://pages.example/siphon/${name}` } });
   }
   assert.deepEqual(asked, []);
   const page = readFileSync(join(WEB, 'index.html'), 'utf8');
