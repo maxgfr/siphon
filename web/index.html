@@ -77,8 +77,6 @@
       <button class="chip-btn" type="button" id="paste">Paste</button>
     </div>
 
-    <div id="preview" hidden></div>
-
     <span class="section-label" id="qualityLabel">Quality</span>
     <div class="qualities" id="qualities" role="radiogroup" aria-labelledby="qualityLabel"></div>
 
@@ -101,6 +99,11 @@
       On this device subtitles are embedded in the video, when the link offers any — a plain file
       or a scraped page has none to offer. Separate <code>.srt</code> files need your own server.
     </p>
+
+    <!-- Below the choices: it opens half a second after a paste, grows with a
+         long title and closes when the site gives none, and none of it may move
+         a quality away from the finger about to tap it. -->
+    <div id="preview" hidden></div>
 
     <div id="feedback" aria-live="polite"></div>
     <!-- How each download ended, said to a screen reader: a row changes in

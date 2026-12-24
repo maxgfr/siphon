@@ -1513,6 +1513,28 @@ const source = readFileSync(join(MEDIA_DIR, 'clip.mp4'));
   await phone.close();
 }
 
+/* On a phone, the preview of a pasted link opens on screen without moving the
+   qualities: a tap made as it opened chose the one above. */
+{
+  const phone = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+  await phone.addInitScript(() => {
+    localStorage.setItem('siphon:install-dismissed', '1');
+    localStorage.setItem('siphon:tour-seen', '1');
+  });
+  const tab = await phone.newPage();
+  await tab.goto(`http://127.0.0.1:${APP_PORT}/app/index.html`, { waitUntil: 'networkidle' });
+  const mp3 = tab.locator('#qualities label', { has: tab.locator('input[value=audio_mp3]') });
+  const before = await mp3.boundingBox();
+  await tab.fill('#url', `${MEDIA}/media/page.html`);
+  await tab.waitForSelector('.preview-title:not(.skeleton)', { timeout: 20_000 });
+  const after = await mp3.boundingBox();
+  const card = await tab.locator('#preview').boundingBox();
+  const bar = await tab.locator('#go').boundingBox();
+  check('on a phone, the preview of a pasted link leaves the qualities where they were', before.y === after.y, `MP3 at ${Math.round(before.y)}, then ${Math.round(after.y)}`);
+  check('and it opens in view, above the Download button', card.y + card.height <= bar.y, `card to ${Math.round(card.y + card.height)}, button at ${Math.round(bar.y)}`);
+  await phone.close();
+}
+
 /* On a phone, an Advanced option your server would refuse is said beside it,
    in view, not in the status line at the sheet's foot. */
 {
