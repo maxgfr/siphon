@@ -105,11 +105,23 @@ test('the worker leaves move.html to the browser, and never answers it with the 
 
 test('what search engines read is left to the network, and the page describes itself once', async () => {
   const { fire, asked } = worker();
-  for (const name of ['robots.txt', 'sitemap.xml', 'og.png']) {
+  for (const name of ['robots.txt', 'sitemap.xml', 'og.png', 'fr/', 'fr/index.html']) {
     await fire('fetch', { request: { method: 'GET', mode: 'navigate', url: `https://siphon.maxgfr.fr/${name}` } });
   }
   assert.deepEqual(asked, []);
   const page = readFileSync(join(WEB, 'index.html'), 'utf8');
   for (const tag of [/<title>/g, /name="description"/g, /rel="canonical"/g, /"og:title"/g]) assert.equal(page.match(tag)?.length, 1, String(tag));
   assert.doesNotThrow(() => JSON.parse(/<script type="application\/ld\+json">(.*)<\/script>/.exec(page)[1]));
+});
+
+test('the page and its French counterpart name each other, and the sitemap has both', () => {
+  const site = 'https://siphon.maxgfr.fr/';
+  const pages = { [site]: 'index.html', [`${site}fr/`]: 'fr/index.html' };
+  const sitemap = readFileSync(join(WEB, 'sitemap.xml'), 'utf8');
+  for (const [url, file] of Object.entries(pages)) {
+    const page = readFileSync(join(WEB, file), 'utf8');
+    assert.match(page, new RegExp(`<link rel="canonical" href="${url}"`));
+    for (const [lang, to] of [['en', site], ['fr', `${site}fr/`], ['x-default', site]]) assert.match(page, new RegExp(`hreflang="${lang}" href="${to}"`));
+    assert.ok(sitemap.includes(`<loc>${url}</loc>`));
+  }
 });

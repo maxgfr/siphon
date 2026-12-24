@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>siphon : télécharger une vidéo ou un MP3 depuis un lien</title>
+<meta name="description" content="Collez un lien, choisissez une qualité et récupérez la vidéo en MP4 ou le son en MP3. La page travaille sur votre appareil, sans compte ni publicité.">
+<link rel="canonical" href="https://siphon.maxgfr.fr/fr/">
+<link rel="alternate" hreflang="en" href="https://siphon.maxgfr.fr/">
+<link rel="alternate" hreflang="fr" href="https://siphon.maxgfr.fr/fr/">
+<link rel="alternate" hreflang="x-default" href="https://siphon.maxgfr.fr/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="siphon">
+<meta property="og:title" content="siphon : télécharger une vidéo ou un MP3 depuis un lien">
+<meta property="og:description" content="Collez un lien, choisissez une qualité et récupérez la vidéo en MP4 ou le son en MP3. La page travaille sur votre appareil, sans compte ni publicité.">
+<meta property="og:url" content="https://siphon.maxgfr.fr/fr/">
+<meta property="og:image" content="https://siphon.maxgfr.fr/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"siphon","url":"https://siphon.maxgfr.fr/","description":"Collez un lien, choisissez une qualité et récupérez la vidéo en MP4 ou le son en MP3. La page travaille sur votre appareil, sans compte ni publicité.","image":"https://siphon.maxgfr.fr/og.png","applicationCategory":"MultimediaApplication","operatingSystem":"Any","inLanguage":["en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":"https://github.com/maxgfr/siphon","author":{"@type":"Person","name":"Maxime Golfier","url":"https://maxgfr.fr/"}}</script>
+<link rel="icon" href="../icon.svg">
+<style>
+:root{color-scheme:light dark;--accent:#0b7a65;--bg:#fff;--fg:#17181c;--soft:#5a5d66;--line:#e3e4e8}
+@media (prefers-color-scheme:dark){:root{--accent:color-mix(in oklab,#0b7a65 45%,#fff);--bg:#121317;--fg:#eceded;--soft:#a5a8b1;--line:#2b2d34}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:1.0625rem/1.6 system-ui,sans-serif}
+main,header,footer{max-width:42rem;margin:0 auto;padding:0 1.25rem}header{display:flex;align-items:center;gap:.75rem;padding-top:2rem}
+header img{width:2.5rem;height:2.5rem;border-radius:.5rem}header a.name{color:inherit;font-weight:600;text-decoration:none}header a.lang{margin-left:auto}
+h1{font-size:clamp(1.75rem,1.3rem + 2vw,2.5rem);line-height:1.15;letter-spacing:-.02em;margin:2.5rem 0 1rem;text-wrap:balance}
+h2{font-size:1.25rem;line-height:1.3;margin:2.5rem 0 .5rem}h3{font-size:1.0625rem;margin:1.25rem 0 .25rem}p{margin:.5rem 0;text-wrap:pretty}ul{padding-left:1.25rem}li{margin:.25rem 0}
+a{color:var(--accent);text-underline-offset:.2em}a:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:.25rem}
+a.open{display:inline-block;margin:1.25rem 0;padding:.75rem 1.25rem;border-radius:.625rem;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
+footer{margin-top:3rem;padding-top:1.25rem;padding-bottom:3rem;border-top:1px solid var(--line);color:var(--soft)}
+code{font-size:.9em;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><img src="../icon.svg" alt="" width="40" height="40"><a class="name" href="../">siphon</a><a class="lang" hreflang="en" lang="en" href="../">In English</a></header>
+<main>
+<h1>Télécharger une vidéo, ou seulement son audio, à partir d’un lien</h1>
+<p>siphon est une page web. Vous collez l’adresse d’une vidéo, vous choisissez une qualité, et le fichier arrive dans vos téléchargements. La récupération, l’assemblage et la conversion se font sur votre appareil.</p>
+<p>Certains sites refusent d’être lus par une page web, YouTube le premier. Pour ceux-là, siphon a besoin d’une aide, décrite plus bas. L’interface est en anglais.</p>
+<p><a class="open" href="../">Ouvrir siphon (en anglais)</a></p>
+<h2>Comment s’en servir</h2>
+<p>Copiez le lien, ouvrez siphon, touchez Paste puis Download. Les choix vont de la meilleure qualité à 480p pour la vidéo, et le son seul se prend en MP3 ou en M4A. Plusieurs liens collés ensemble donnent une ligne chacun.</p>
+<p>Sur un téléphone, vous pouvez ajouter la page à l’écran d’accueil. Sur Android, elle apparaît ensuite dans le menu de partage. Sur un ordinateur, un bouton à glisser dans la barre de favoris ouvre siphon avec la page en cours.</p>
+<h2>Ce que la page sait lire seule</h2>
+<ul>
+<li>Un lien direct vers un fichier vidéo ou audio.</li>
+<li>Un flux HLS (<code>.m3u8</code>), y compris chiffré en AES-128.</li>
+<li>Une page qui annonce sa vidéo dans son code et dont le site laisse les autres pages lire le contenu.</li>
+</ul>
+<h2>YouTube et les sites qui refusent</h2>
+<p>Le plus sûr est votre propre serveur : une commande Docker sur un ordinateur chez vous, et siphon utilise yt-dlp, avec les listes de lecture, les sous-titres et, si vous le voulez, vos cookies YouTube.</p>
+<p>Les réglages acceptent aussi l’adresse d’une instance publique Invidious, Piped ou cobalt. Un test automatique vérifie lesquelles répondent encore, et il arrive qu’aucune ne le fasse. Une extension de navigateur avec un petit script, le « bridge », débloque d’autres sites ; pour YouTube, elle s’arrête à environ une minute de vidéo.</p>
+<h2>Ce qui sort de votre appareil</h2>
+<p>Sans aide configurée, votre lien n’est envoyé qu’au site qui héberge la vidéo. Si vous réglez une adresse d’aide, le serveur qui se trouve derrière voit les liens que vous lui demandez. Son nom reste affiché en haut de la page, et vider le champ suffit pour l’enlever.</p>
+<h2>Questions</h2>
+<h3>Est-ce légal ?</h3>
+<p>Cela dépend de la vidéo. Ne téléchargez que ce que vous avez le droit de copier, et respectez les conditions du site.</p>
+<h3>Pourquoi mon lien YouTube échoue-t-il ?</h3>
+<p>YouTube n’autorise pas les autres pages web à lire ses vidéos. Il faut une aide, de préférence votre propre serveur. Même là, YouTube peut demander une connexion ; vous pouvez alors donner un fichier de cookies à votre serveur.</p>
+<h3>La qualité baisse-t-elle ?</h3>
+<p>Un MP4 déjà à la bonne qualité est remis tel quel. Le son converti en MP3 est réencodé.</p>
+<h3>Est-ce gratuit ?</h3>
+<p>Oui, sans compte ni publicité. Le code est public.</p>
+</main>
+<footer>
+<p><a href="https://github.com/maxgfr/siphon">Code source sur GitHub</a>. Fait par <a href="https://maxgfr.fr/">Maxime Golfier</a>.</p>
+<p>Autres apps : <a href="https://verbatim.maxgfr.fr/">verbatim</a>, <a href="https://swarmdeck.maxgfr.fr/">Swarmdeck</a>.</p>
+</footer>
+</body>
+</html>

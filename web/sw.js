@@ -62,8 +62,8 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/api/')) return;
   // The page that hands the data over from the former address is no part of
   // the app: with no network, the shell must not open in its place.
-  // Neither is what search engines and link previews read.
-  if (/\/(?:move\.html|robots\.txt|sitemap\.xml|og\.png)$/.test(url.pathname)) return;
+  // Neither is what search engines and link previews read, nor the French page.
+  if (/\/(?:move\.html|robots\.txt|sitemap\.xml|og\.png|fr\/(?:index\.html)?)$/.test(url.pathname)) return;
 
   // A share or the bookmarklet opens the page as ./?text=… or ./?url=…, and
   // the link in it — a signed address, a token — is out of the address bar
