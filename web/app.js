@@ -561,7 +561,10 @@ function saveQueue(claimed) {
       .filter((entry) => !goneElsewhere(entry, stored))
       // A waiting row is written by the tab that asks your server about it. A
       // laptop that slept had its rows taken over, and must not put them back.
-      .map((entry) => (entry.stage === 'waiting' && entry !== claimed && stored?.find((row) => row?.key === entry.key && row.owner !== TAB)) || entry);
+      .map((entry) => (entry.stage === 'waiting' && entry !== claimed && stored?.find((row) => row?.key === entry.key && row.owner !== TAB)) || entry)
+      // Nor what this tab only took for interrupted: the tab identifying it has
+      // since said what became of it.
+      .map((entry) => (entry.presumed && stored?.find((row) => row?.key === entry.key && row.state !== 'starting')) || entry);
     const rows = mergeRows(mine, stored, held).filter((entry, index) => index < QUEUE_MAX || isActive(entry));
     localStorage.setItem(
       QUEUE_KEY,
@@ -1146,6 +1149,7 @@ async function restoreQueue() {
         if (entry.state === 'starting') {
           entry.state = 'error';
           entry.error = 'Interrupted before it started.';
+          entry.presumed = true;
         }
         return;
       }

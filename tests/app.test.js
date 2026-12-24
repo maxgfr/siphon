@@ -235,3 +235,30 @@ test('a download keeps the options it was queued with, whatever is saved while i
     assert.deepEqual(asked, [['video_best', false, ''], ['video_best', false, '']]);
   });
 });
+
+test('a tab opened while a link is identified does not write over how it ended', async () => {
+  const localStorage = storage({ 'siphon:settings': settings(), 'siphon:queue': [] });
+  let identified;
+  const slow = new Promise((resolve) => {
+    identified = resolve;
+  });
+  const table = { 'b-1-a': { state: 'done', stage: 'ready', filename: 'slow.mp4' }, 'b-2-b': { state: 'running', stage: 'downloading' } };
+  const one = await openPage({ localStorage, backend: { start: () => slow, ...jobs(table) } });
+  let two;
+  try {
+    const starting = one.enqueueOne('https://cdn.example/slow.mp4');
+    one.saveQueue();
+    two = await openPage({ localStorage, backend: { start: async () => ({ kind: 'job', id: 'b-2-b' }), ...jobs(table) } });
+    await idle();
+    identified({ kind: 'job', id: 'b-1-a' });
+    await starting;
+    const saved = () => localStorage.json('siphon:queue').find((item) => item.url.endsWith('/slow.mp4'));
+    await until('it is saved as done', () => saved().state === 'done');
+    await two.enqueueOne('https://cdn.example/other.mp4');
+    assert.equal(saved().state, 'done');
+    assert.equal(saved().id, 'b-1-a');
+  } finally {
+    one.leave();
+    two?.leave();
+  }
+});
