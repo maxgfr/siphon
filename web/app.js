@@ -283,7 +283,9 @@ async function followSettings() {
   const helperOf = ({ endpoint, key, helper }) => JSON.stringify([endpoint, key, helper]);
   const before = helperOf(settings);
   keptKey = keyed ? secret : '';
+  const shown = settings;
   settings = { ...stored, key: stored.key || keptKey };
+  if ($('settings').open) followInSheet(shown);
   renderQualities();
   for (const input of document.querySelectorAll('input[name="subs"]')) input.checked = input.value === settings.subs;
   $('subLangs').value = settings.subLangs;
@@ -1285,6 +1287,32 @@ function openSettings() {
   reflectHelper(settings.helper, settings.endpoint);
   renderSuggested();
   $('settings').showModal();
+}
+
+/**
+ * The sheet is open, and another tab saved: what was not changed here takes
+ * the new value. Save writes the whole sheet, and put the old server back.
+ *
+ * @param {object} shown  the settings the sheet was filled from
+ */
+function followInSheet(shown) {
+  const now = { ...DEFAULT_SETTINGS.ytdlp, ...(settings.ytdlp || {}) };
+  const was = { ...DEFAULT_SETTINGS.ytdlp, ...(shown.ytdlp || {}) };
+  const follow = (id, before, after, field = 'value') => {
+    if ($(id)[field] === before) $(id)[field] = after;
+  };
+  follow('optSponsor', was.sponsorblock === true, now.sponsorblock === true, 'checked');
+  follow('optClipStart', was.clipStart, now.clipStart);
+  follow('optClipEnd', was.clipEnd, now.clipEnd);
+  follow('optRate', was.rateLimit, now.rateLimit);
+  follow('optClient', was.client, now.client);
+  // The key goes with its address: with either typed over, both are this sheet's.
+  if ($('endpoint').value !== shown.endpoint || $('endpointKey').value !== shown.key) return;
+  $('endpoint').value = settings.endpoint;
+  $('endpointKey').value = settings.key;
+  keyOrigin = settings.endpoint || settings.key ? originOf(settings.endpoint) : null;
+  keyHeld = '';
+  reflectHelper(settings.helper, settings.endpoint);
 }
 
 /** The yt-dlp options from the sheet, as the settings keep them. */

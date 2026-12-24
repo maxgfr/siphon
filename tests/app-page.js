@@ -83,8 +83,14 @@ function element() {
     focus() {},
     blur() {},
     click() {},
-    close() {},
-    showModal() {},
+    closest: () => null,
+    open: false,
+    close() {
+      node.open = false;
+    },
+    showModal() {
+      node.open = true;
+    },
   };
   return node;
 }

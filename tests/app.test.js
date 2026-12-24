@@ -296,3 +296,24 @@ test('nor what your server has put in line behind the others', async () => {
     assert.equal(page.document.title, '3 running · siphon');
   });
 });
+
+test('a sheet already open follows the server another tab set, and keeps what was typed in it', async () => {
+  const localStorage = storage({ 'siphon:settings': settings() });
+  const secrets = { key: '' };
+  const detectEndpoint = async (address) => (address ? SERVER : HERE);
+  await tabs([{ localStorage, secrets, detectEndpoint }, { localStorage, secrets, detectEndpoint }], async (one, two) => {
+    two.document.getElementById('openSettings').dispatchEvent({ type: 'click' });
+    two.document.getElementById('optClipEnd').value = '1:30';
+    one.saveSheet({ endpoint: 'https://own.example', endpointKey: 'a-key', optClipStart: '0:10' });
+    await until('the server is saved with its key', () => localStorage.json('siphon:settings').keyed);
+    two.hear('siphon:settings');
+    await idle();
+    two.document.getElementById('optRate').value = '5M';
+    two.document.getElementById('saveSettings').dispatchEvent({ type: 'click' });
+    await until('the option is saved', () => localStorage.json('siphon:settings').ytdlp?.rateLimit === '5M');
+    const kept = localStorage.json('siphon:settings');
+    assert.equal(kept.endpoint, 'https://own.example');
+    assert.equal(secrets.key, 'a-key');
+    assert.deepEqual([kept.ytdlp.clipStart, kept.ytdlp.clipEnd], ['0:10', '1:30']);
+  });
+});
