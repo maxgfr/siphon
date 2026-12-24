@@ -8,7 +8,9 @@
 
 import { withScheme } from './endpoint.js';
 
-const LINK = /https?:\/\/[^\s<>"'`]+/g;
+// An apostrophe is part of an address when a letter follows it ("L'été.mp4");
+// otherwise it is the quote that ends one.
+const LINK = /https?:\/\/(?:[^\s<>"'`]|'(?=[\p{L}\p{N}]))+/gu;
 // A link at the end of a sentence carries the sentence's punctuation.
 const TRAILING = /[)\]}>.,;:!?'"]$/;
 const OPENED_BY = { ')': '(', ']': '[', '}': '{' };

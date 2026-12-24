@@ -60,3 +60,9 @@ test('a bracket opened inside the link is closed inside it', () => {
   assert.deepEqual(urlsIn('https://a.example/Big_Buck_Bunny_(film)\nhttps://a.example/v[1].'), ['https://a.example/Big_Buck_Bunny_(film)', 'https://a.example/v[1]']);
   assert.deepEqual(urlsIn('(see https://a.example/Bunny_(film)).'), ['https://a.example/Bunny_(film)']);
 });
+
+test('an apostrophe inside a link does not cut it, and a quote around it still ends it', () => {
+  assert.deepEqual(urlsIn("https://cdn.example/L'été.mp4\nhttps://cdn.example/b.mp4"), ["https://cdn.example/L'été.mp4", 'https://cdn.example/b.mp4']);
+  assert.deepEqual(urlsIn("['https://a.example/v','https://b.example/v']"), ['https://a.example/v', 'https://b.example/v']);
+  assert.deepEqual(urlsIn("<a href='https://a.example/v'>"), ['https://a.example/v']);
+});
