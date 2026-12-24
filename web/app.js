@@ -1024,6 +1024,9 @@ function startPolling() {
   pollTimer = setInterval(pollAll, POLL_MS);
 }
 
+/** Your server takes a job before it has a thread for it, and says so in its state alone. */
+const stageOf = (job) => (job.state === 'queued' ? 'queued' : job.stage);
+
 /**
  * One poll of a row at a time. The timer does not wait for the last answer,
  * and on mobile data one takes longer than the interval: the polls piled
@@ -1051,7 +1054,7 @@ async function pollAll() {
         if (!queue.includes(entry) || !isActive(entry)) return;
         entry.misses = 0;
         Object.assign(entry, {
-          stage: job.stage,
+          stage: stageOf(job),
           progress: job.progress,
           speed: job.speed,
           eta: job.eta,
@@ -1160,7 +1163,7 @@ async function restoreQueue() {
       try {
         const job = await backend.poll(entry.id);
         entry.state = job.state === 'done' ? 'done' : job.state === 'error' ? 'error' : 'running';
-        entry.stage = job.stage;
+        entry.stage = stageOf(job);
         entry.progress = job.progress;
         entry.filename = job.filename || entry.filename;
         entry.error = job.error;

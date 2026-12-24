@@ -279,3 +279,20 @@ test('two tabs that follow one download save its file once', async () => {
     assert.equal(saved, 1);
   });
 });
+
+test('nor what your server has put in line behind the others', async () => {
+  const localStorage = storage({ 'siphon:settings': settings({ helper: SERVER }), 'siphon:queue': [] });
+  let made = 0;
+  const backend = {
+    full: true,
+    start: async () => ({ kind: 'job', id: `s${(made += 1)}` }),
+    // As server/app.py reports a job no thread has taken yet.
+    poll: async (id) => (id === 's4' ? { state: 'queued', stage: 'starting' } : { state: 'running', stage: 'downloading' }),
+  };
+  await tabs([{ localStorage, backend }], async (page) => {
+    for (let i = 0; i < 4; i += 1) await page.enqueueOne(`https://video.example/${i}`);
+    await until('the others have been polled', () => page.rows().filter((entry) => entry.stage === 'downloading').length === 3);
+    await idle();
+    assert.equal(page.document.title, '3 running · siphon');
+  });
+});
