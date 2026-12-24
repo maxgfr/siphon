@@ -53,3 +53,8 @@ test('the docker command in the guide names its container, so the update advice 
   // it is simply there again.
   assert.match(command, / --restart unless-stopped /);
 });
+
+test('the bridge announces the version it is, which the page shows and compares', () => {
+  const version = /^\/\/ @version\s+(\S+)$/m.exec(SCRIPT)?.[1];
+  assert.equal(/siphon: 'ready', version: '([^']+)'/.exec(SCRIPT)?.[1], version);
+});

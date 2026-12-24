@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         siphon bridge
 // @namespace    https://github.com/maxgfr/siphon
-// @version      1.3.0
+// @version      1.3.1
 // @description  Lets siphon fetch from hosts that refuse a web page — YouTube included — using your userscript manager's privileges. No server anywhere.
 // @author       siphon
 // @downloadURL  https://raw.githubusercontent.com/maxgfr/siphon/main/bridge/siphon-bridge.user.js
@@ -109,7 +109,7 @@
     return host.includes('.') && !/(^|\.)(localhost|local|internal|lan|home\.arpa)$/.test(host);
   };
 
-  const announce = () => window.postMessage({ siphon: 'ready', version: '1.2.0' }, '*');
+  const announce = () => window.postMessage({ siphon: 'ready', version: '1.3.1' }, '*');
 
   /**
    * Requests still running, by the page's id, so the page can call one off.
