@@ -6,6 +6,10 @@ links a web page is not allowed to read — YouTube above all — it works with
 one thing you point it at: an instance someone else runs, a relay you deploy
 in a click, or your own yt-dlp server.
 
+[![Demo: a video link is pasted, downloaded in the best quality, then again as an MP3, and the saved film is played](docs/demo.webp)](https://siphon.maxgfr.fr/)
+
+<sub>Film in the demo: [Caminandes 3: Llamigos](https://commons.wikimedia.org/wiki/File:Caminandes_3_-_Llamigos_-_Blender_Animated_Short.webm), Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).</sub>
+
 ## Four ways to use it
 
 | | what you need | YouTube | best for |
