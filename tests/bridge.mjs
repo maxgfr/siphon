@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = join(HERE, '..', 'web');
 const USERSCRIPT = readFileSync(join(HERE, '..', 'bridge', 'siphon-bridge.user.js'), 'utf8');
+const VERSION = USERSCRIPT.match(/^\/\/ @version\s+(\S+)/m)[1];
 const WORK = join(HERE, '.bridge');
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const APP_PORT = 8795;
@@ -246,7 +247,7 @@ const MEDIA = `http://${MEDIA_HOST}:${MEDIA_PORT}/media`;
   // to install it, read exactly like a bridge that was not running.
   await page.waitForFunction(() => /bridge/.test(document.getElementById('backendLabel').textContent || ''), null, { timeout: 5000 }).catch(() => {});
   const header = (await page.textContent('#backendLabel')) || '';
-  check('the header names the bridge, and its version', /bridge 1\.2\.0/.test(header) && !/no helper/.test(header), header);
+  check('the header names the bridge, and its version', header.includes(`bridge ${VERSION}`) && !/no helper/.test(header), header);
   const guide = (await page.textContent('#tourYoutube')) || '';
   check('and the guide says YouTube is ready through it', /^Ready\./.test(guide) && await page.evaluate(() => document.getElementById('tourOptions').hidden), guide.slice(0, 90));
   await page.click('#openSettings');
