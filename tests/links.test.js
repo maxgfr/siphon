@@ -55,3 +55,8 @@ test('a link typed without its scheme is still a link, and anything else is not'
     assert.equal(asLink(text), '', String(text));
   }
 });
+
+test('a bracket opened inside the link is closed inside it', () => {
+  assert.deepEqual(urlsIn('https://a.example/Big_Buck_Bunny_(film)\nhttps://a.example/v[1].'), ['https://a.example/Big_Buck_Bunny_(film)', 'https://a.example/v[1]']);
+  assert.deepEqual(urlsIn('(see https://a.example/Bunny_(film)).'), ['https://a.example/Bunny_(film)']);
+});

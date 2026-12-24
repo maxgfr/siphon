@@ -10,7 +10,20 @@ import { withScheme } from './endpoint.js';
 
 const LINK = /https?:\/\/[^\s<>"'`]+/g;
 // A link at the end of a sentence carries the sentence's punctuation.
-const TRAILING = /[)\]}>.,;:!?'"]+$/;
+const TRAILING = /[)\]}>.,;:!?'"]$/;
+const OPENED_BY = { ')': '(', ']': '[', '}': '{' };
+
+/** Without the sentence's punctuation, but with a bracket the link itself opened. */
+function trimmed(raw) {
+  let link = raw;
+  while (TRAILING.test(link)) {
+    const last = link.at(-1);
+    const opener = OPENED_BY[last];
+    if (opener && link.split(opener).length >= link.split(last).length) break;
+    link = link.slice(0, -1);
+  }
+  return link;
+}
 
 /** Whether one value is one http(s) URL and nothing else. */
 export function looksLikeUrl(value) {
@@ -28,7 +41,7 @@ export function looksLikeUrl(value) {
 export function urlsIn(text) {
   const found = [];
   for (const raw of String(text || '').match(LINK) || []) {
-    const link = raw.replace(TRAILING, '');
+    const link = trimmed(raw);
     if (looksLikeUrl(link) && !found.includes(link)) found.push(link);
   }
   return found;
