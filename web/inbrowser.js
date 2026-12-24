@@ -745,6 +745,13 @@ async function downloadHls(url, { net, signal, bitrate = null, onSegment, onByte
   for (const [index, segment] of media.segments.entries()) {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     let bytes = await net.bytes(segment.url, { signal, range: segment.range });
+    // Joined as if it were there, it was a jump in the video that nothing said.
+    if (bytes.length === 0) {
+      throw new BackendError(`Segment ${index + 1} of ${count} of that stream came back empty.`, {
+        hint: 'The link may have expired: open it again on its site and copy it afresh.',
+        retryable: false,
+      });
+    }
     if (segment.key) bytes = await decryptSegment(bytes, segment, keys, net, signal);
     keep(bytes);
     seconds += segment.duration;

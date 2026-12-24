@@ -198,3 +198,22 @@ test('a video with nothing in it fails, and is not kept as a finished one', asyn
     server.close();
   }
 });
+
+test('a segment that comes back empty fails the stream, rather than leaving a hole in the file', async () => {
+  const server = await host({ '/show/index.m3u8': playlist(3, 6), '/show/s0.ts': 'first', '/show/s2.ts': 'third' }, { segmentBytes: 0, delay: 0 });
+  const backend = new BrowserBackend();
+  const { id } = await backend.start(`${server.base}/show/index.m3u8`, 'video_best');
+  try {
+    let state;
+    for (let i = 0; i < 40; i += 1) {
+      state = await backend.poll(id);
+      if (state.state === 'error' || state.stage === 'processing') break;
+      await sleep(50);
+    }
+    assert.equal(state.state, 'error', `${state.state}, ${state.stage}`);
+    assert.match(state.error, /segment 2 of 3 .*empty/i);
+  } finally {
+    await backend.cancel(id);
+    server.close();
+  }
+});
