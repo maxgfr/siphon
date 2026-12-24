@@ -1108,6 +1108,10 @@ function handOver(entry) {
   const href = fileHref(entry.fileUrl);
   if (!href || entry.handed || (platform.ios && platform.standalone)) return;
   entry.handed = true;
+  // Another tab that follows the same job was here first; said in storage at
+  // once, so that the next one sees it.
+  if (storedQueue()?.find((row) => row?.key === entry.key)?.state === 'done') return;
+  saveQueue();
 
   const anchor = document.createElement('a');
   anchor.href = href;

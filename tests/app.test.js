@@ -262,3 +262,20 @@ test('a tab opened while a link is identified does not write over how it ended',
     two?.leave();
   }
 });
+
+test('two tabs that follow one download save its file once', async () => {
+  const localStorage = storage({ 'siphon:settings': settings({ helper: SERVER }), 'siphon:queue': [row(1, { id: 's1', state: 'running', filename: undefined })] });
+  const table = { s1: { state: 'running', stage: 'downloading' } };
+  const backend = jobs(table);
+  await tabs([{ localStorage, backend }, { localStorage, backend }], async (one, two) => {
+    let saved = 0;
+    for (const { document } of [one, two]) {
+      const make = document.createElement;
+      document.createElement = () => Object.assign(make(), { click: () => (saved += 1) });
+    }
+    table.s1 = { state: 'done', stage: 'ready', filename: 'Film.mp4' };
+    await until('both tabs show it done', () => [one, two].every((page) => page.rows()[0].state === 'done'));
+    await idle();
+    assert.equal(saved, 1);
+  });
+});
