@@ -157,7 +157,7 @@ export async function openPage({ localStorage, backend = {}, detectEndpoint = as
   );
   const run = new AsyncFunction(
     ...Object.keys(given),
-    `'use strict';${source}\nreturn { enqueueOne, cancelEntry, savePreference, saveQueue, renderQueue, rowHtml, rows: () => queue };`,
+    `'use strict';${source}\nreturn { enqueueOne, enqueueMany, cancelEntry, savePreference, saveQueue, renderQueue, rowHtml, rows: () => queue };`,
   );
   const page = await run(...Object.values(given));
   return {

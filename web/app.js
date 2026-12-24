@@ -810,6 +810,13 @@ function retryEntry(key) {
 
 /* ----------------------------------------------------------------- running */
 
+/** What the settings say of a download beside its quality. */
+const downloadOptions = () => ({
+  subs: settings.subs,
+  subLangs: settings.subLangs,
+  ytdlp: { ...DEFAULT_SETTINGS.ytdlp, ...(settings.ytdlp || {}) },
+});
+
 /**
  * Take a link, or a whole playlist.
  *
@@ -818,7 +825,7 @@ function retryEntry(key) {
  * each file arrives on its own, with its own progress, and a failure loses one
  * video rather than fifty.
  */
-async function enqueue(url, { preset = settings.preset, playlist = wantPlaylist } = {}) {
+async function enqueue(url, { preset = settings.preset, playlist = wantPlaylist, options = downloadOptions() } = {}) {
   const probe = probeOf(url);
   const entries = probe?.entries || [];
   // "This one" of a link that is nothing but a list: the device is shown a
@@ -826,17 +833,17 @@ async function enqueue(url, { preset = settings.preset, playlist = wantPlaylist 
   // Its first is the one; asked for the list's address, the job had no
   // formats to take.
   if (!playlist && !backend?.supportsPlaylist && probe?.isPlaylist && entries.length > 0) {
-    await enqueueOne(entries[0].url, { preset, title: entries[0].title });
+    await enqueueOne(entries[0].url, { preset, title: entries[0].title, options });
     return;
   }
   if (playlist && !backend?.supportsPlaylist && entries.length > 0) {
     for (const entry of entries.slice(0, probe.limit || entries.length)) {
       // eslint-disable-next-line no-await-in-loop -- the queue is the point
-      await enqueueOne(entry.url, { preset, playlist: false, title: entry.title });
+      await enqueueOne(entry.url, { preset, playlist: false, title: entry.title, options });
     }
     return;
   }
-  await enqueueOne(url, { preset, playlist });
+  await enqueueOne(url, { preset, playlist, options });
 }
 
 /**
@@ -846,7 +853,7 @@ async function enqueue(url, { preset = settings.preset, playlist = wantPlaylist 
  * point of a queue is that you can paste the next link while the first is still
  * going. Nothing here waits.
  */
-async function enqueueOne(url, { preset = settings.preset, playlist = false, title = null } = {}) {
+async function enqueueOne(url, { preset = settings.preset, playlist = false, title = null, options = downloadOptions() } = {}) {
   const entry = {
     key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${queue.length}`,
     url,
@@ -854,6 +861,9 @@ async function enqueueOne(url, { preset = settings.preset, playlist = false, tit
     preset,
     // Kept, so a retry asks for what this asked for: a server's whole list.
     playlist: Boolean(playlist),
+    // Read now, not when a busy server has room: a clip set meanwhile for
+    // another video would cut this one.
+    options,
     state: 'starting',
     stage: 'starting',
     progress: 0,
@@ -938,9 +948,8 @@ async function startEntry(entry) {
   try {
     const started = await backend.start(entry.url, entry.preset, {
       playlist: entry.playlist,
-      subs: settings.subs,
-      subLangs: settings.subLangs,
-      ytdlp: { ...DEFAULT_SETTINGS.ytdlp, ...(settings.ytdlp || {}) },
+      // A row brought back from storage has none of its own.
+      ...(entry.options || downloadOptions()),
     });
     // Cancelled while it was being identified: the row is gone, and the job
     // must go with it, or it runs to the end with nothing to show it or stop
@@ -1726,7 +1735,10 @@ function clearInput() {
 async function enqueueMany(links) {
   clearInput();
   renderFeedback(`<div class="notice"><p>${links.length} links queued.</p></div>`);
-  for (const link of links) await enqueue(link);
+  // One video of each, in the quality of now: the list takes a while, and the
+  // field is free for another link, and its own choices, in the meantime.
+  const asked = { preset: settings.preset, playlist: false, options: downloadOptions() };
+  for (const link of links) await enqueue(link, asked);
 }
 
 /** The most links one share offers to queue. */

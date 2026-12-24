@@ -210,3 +210,28 @@ test('and counts as running only what runs', async () => {
     assert.equal(page.document.title, '4 running · siphon');
   });
 });
+
+test('a download keeps the options it was queued with, whatever is saved while it waits', async () => {
+  const localStorage = storage({ 'siphon:settings': settings({ helper: SERVER }), 'siphon:queue': [] });
+  const server = busyServer();
+  const asked = [];
+  const backend = {
+    ...server.backend,
+    start: async (url, preset, options) => {
+      const job = await server.backend.start(url);
+      asked.push([preset, options.playlist, options.ytdlp.clipStart]);
+      return job;
+    },
+  };
+  await tabs([{ localStorage, backend }], async (page) => {
+    const waiting = page.enqueueMany(['https://video.example/1', 'https://video.example/2']);
+    const saved = { ...localStorage.json('siphon:settings'), preset: 'audio_best', ytdlp: { clipStart: '50' } };
+    localStorage.setItem('siphon:settings', JSON.stringify(saved));
+    page.hear('siphon:settings');
+    await waiting;
+    await idle();
+    server.room = true;
+    await until('both are started', () => asked.length === 2);
+    assert.deepEqual(asked, [['video_best', false, ''], ['video_best', false, '']]);
+  });
+});
